@@ -47,6 +47,7 @@ class SpaltenDialog(QDialog):
         self.st, self.gruppe, self.spalte_alt = st, gruppe, spalte
         self.ergebnis: Spalte | None = None
         self.setWindowTitle("Spalte ändern" if spalte else "Spalte hinzufügen")
+        self.setMinimumWidth(420)
         self.datum = Datumsfeld()
         self.datum.begrenze(jahr.beginn, jahr.ende)
         self.datum.setze(spalte.datum if spalte else datum)
@@ -269,10 +270,10 @@ class StundenTab(QWidget):
         neu = QPushButton("Stunde hinzufügen")
         neu.setToolTip("Legt eine Spalte für diesen Tag an (++ bis ––, ohne Text) – Einträge folgen per Tastatur.")
         neu.clicked.connect(self.stunde_hinzufuegen)
-        spalte = QPushButton("Spalte mit Text …")
+        spalte = self.k_spalte = QPushButton("Spalte mit Text …")
         spalte.setToolTip("Spalte mit kurzem Text (z. B. „a1“), Gewicht und Art (++ bis –– oder Noten)")
         spalte.clicked.connect(self.spalte_hinzufuegen)
-        self.k_uebernehmen = QPushButton("Ø als mündliche Note übernehmen …")
+        self.k_uebernehmen = QPushButton("Ø als Note übernehmen …")
         self.k_uebernehmen.setToolTip("Für alle ohne mündliche Note in diesem Zeitraum den Vorschlag aus der "
                                       "Schnellerfassung eintragen. Vorhandene Noten bleiben.")
         self.k_uebernehmen.clicked.connect(self.uebernehmen)

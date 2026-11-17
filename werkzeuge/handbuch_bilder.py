@@ -127,6 +127,16 @@ def beispieldatenbank(ordner: Path):
         for aufgabe in ar.aufgaben(a3.id):
             ar.setze_punkte(aufgabe.id, sid, round(max(0, min(1, zufall.gauss(s, 0.2))) * aufgabe.max_punkte * 2) / 2)
 
+    # Mathematik-Kurs aus 8.1 und 8.2: zweite Arbeit und mündliche Noten (Klassenfilter, Ausdrucke je Klasse)
+    a4 = ar.lege_arbeit_an(m8.id, "2. Klassenarbeit", date(2026, 11, 10), [("1", 12), ("2", 13)],
+                           thema="Lineare Funktionen")
+    for sid in ids82[:12] + ids81:
+        s = 0.3 + 0.65 * zufall.random()
+        for aufgabe in ar.aufgaben(a4.id):
+            ar.setze_punkte(aufgabe.id, sid, round(max(0, min(1, zufall.gauss(s, 0.2))) * aufgabe.max_punkte * 2) / 2)
+    for sid in ids82[:12] + ids81:
+        mu.setze_note(mu.zeitraeume(m8.id)[0].id, sid, Note.aus_kurz(zufall.choice(["1-", "2+", "2", "2-", "3", "4"])))
+
     # Oberstufe: eine Klausur
     k1 = ar.lege_arbeit_an(lk.id, "1. Klausur", date(2026, 10, 1), [("1", 40), ("2", 60)],
                            thema="Lyrik der Romantik")
@@ -153,6 +163,9 @@ def beispieldatenbank(ordner: Path):
         for sid in zufall.sample(ids82[:19] + ids82[20:], 7):
             st.setze(ek.id, sid, tag, zufall.choice([1, 2, 2, 3, 3, 4, 5]),
                      "Karte sehr gut erklärt" if tag.day == 5 and sid == ids82[2] else None)
+    karte = st.lege_spalte_an(ek.id, date(2026, 11, 12), "Karte", 2, "note")     # Spalte mit Text, Gewicht, Noten
+    for sid in ids82[:19:2]:
+        st.trage_ein(karte.id, sid, Note.aus_kurz(zufall.choice(noten)))
     zg.uebernimm_vorschlaege(d82.id, "q1")
     zg.uebernimm_vorschlaege(lk.id, "q1")
 
@@ -355,7 +368,14 @@ def main(filter_: str = "") -> int:
     s.reiter.setCurrentWidget(s.stunden)
     sz = s.stunden
     sz.zeitraum.setCurrentIndex(1)
-    foto("20_schnellerfassung", f, [(sz.datum, "1"), (sz.k_uebernehmen, "2")], filter_=F)
+    foto("20_schnellerfassung", f, [(sz.datum, "1"), (sz.k_spalte, "2"), (sz.k_uebernehmen, "3")], filter_=F)
+    from notenverwaltung.ui.seiten.stunden_tab import FEST, SpaltenDialog
+
+    karte = next(x for x in sz.modell.spalten if x.bezeichnung == "Karte")
+    sd3 = SpaltenDialog(sz.st, b["ek"], jahr, karte.datum, karte, f)
+    sd3.show()
+    foto("39_spalte_dialog", sd3, filter_=F)
+    sd3.close()
     s.reiter.setCurrentWidget(s.sitzplan)
     sp = s.sitzplan
     sp.datum.setze(date(2026, 11, 12))
@@ -377,6 +397,35 @@ def main(filter_: str = "") -> int:
     from notenverwaltung.modell.zeugnis import Zeugnis
     from notenverwaltung.ui.seiten.noten_tab import GewichtungDialog
 
+    from PySide6.QtWidgets import QCheckBox
+
+    from notenverwaltung.ui.klassenwahl import Klassenwahl
+    from notenverwaltung.ui.vorschau_dialog import VorschauDialog
+
+    zeige_nur = VorschauDialog.exec
+    VorschauDialog.exec = lambda self: self.show()          # Vorschau nicht modal, damit sie fotografiert werden kann
+    n.ansicht.setCurrentIndex(1)
+    n.drucken()
+    v = n._druckdialog
+    v.resize(1180, 760)
+    einzeln = next(c for c in v.findChildren(QCheckBox) if c.text().startswith("Einzelnoten"))
+    foto("41_notenuebersicht_druck", v, [(einzeln, "1")], filter_=F)
+    v.close()
+    n.ansicht.setCurrentIndex(0)
+    f.oeffne_gruppe(b["m8"].id, "noten")
+    sg = f.seite_gruppe
+    sg.klasse_wahl.setCurrentIndex(sg.klasse_wahl.findData("8.1"))
+    foto("38_klassenfilter", f, [(sg.klasse_wahl, "1")], filter_=F)
+    sg.klasse_wahl.setCurrentIndex(0)
+    sg.reiter.setCurrentWidget(sg.arbeiten)
+    sg.arbeiten.uebersicht()
+    v = sg.arbeiten._uebersichtdialog
+    v.resize(1180, 820)
+    kw = v.findChild(Klassenwahl)
+    kw.setCurrentIndex(1)                                     # je Klasse eigene Seiten
+    foto("40_arbeitenuebersicht", v, [(kw, "1")], filter_=F)
+    v.close()
+    VorschauDialog.exec = zeige_nur
     gd = GewichtungDialog(Zeugnis(db.verbindung), b["d82"], f)
     gd.show()
     foto("26_gewichtung", gd, filter_=F)

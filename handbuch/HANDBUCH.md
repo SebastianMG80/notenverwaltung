@@ -1,6 +1,6 @@
 # Notenverwaltung – Handbuch
 
-**Für Version 1.2** · Stand November 2026
+**Für Version 1.3** · Stand November 2026
 
 Die Notenverwaltung führt deine Noten für ein ganzes Schuljahr: Klassenarbeiten und Klausuren mit Punkten,
 mündliche Noten, Quartals- und Halbjahresnoten mit Vorschlägen, Rückmeldungen, Sitzpläne und Ausdrucke. Alles
@@ -24,9 +24,9 @@ Im Programm selbst öffnet **F1** jederzeit die Hilfe zu der Ansicht, in der du 
 6. Lerngruppen
 7. Klassenarbeiten und Klausuren
 8. Rückmeldungen und Textbausteine
-9. Drucken: Punkteliste, Notenabschnitte, Rückmeldebögen
+9. Drucken: Punkteliste, Notenabschnitte, Rückmeldebögen, alle Arbeiten
 10. Mündliche Noten
-11. Schnellerfassung je Stunde
+11. Schnellerfassung
 12. Sitzplan
 13. Noten fürs Zeugnis
 14. Oberstufe (EF, Q1, Q2)
@@ -194,6 +194,20 @@ Im Reiter **Schüler:innen**:
 - **Sortierung:** Klasse, dann Alphabet (Standard), nur Alphabet oder eine eigene Reihenfolge (mit ▲ ▼). Sie gilt für
   alle Listen und Ausdrucke der Gruppe.
 
+### Kurse aus mehreren Klassen
+
+Sitzen in einem Kurs Schüler:innen aus mehreren Klassen, steht oben neben „Bearbeiten …“ die Auswahl **Klasse** ①.
+Mit „8.1“ zeigen die Reiter Klassenarbeiten, Mündlich, Schnellerfassung und Noten nur noch diese Klasse – auch
+Notenspiegel und Durchschnitte zählen dann nur sie. „alle“ zeigt wieder den ganzen Kurs. Sitzplan und Schüler:innen
+bleiben vollständig.
+
+![Kurs M8.3E, nur Klasse 8.1 ①](bilder/38_klassenfilter.png)
+
+In allen Ausdrucken mit Namen kannst du außerdem wählen: **alle zusammen**, **je Klasse eigene Seiten** oder **nur
+Klasse …**. Bei „je Klasse eigene Seiten“ beginnt jede Klasse auf einer neuen Seite und hat eigene Seitenzahlen;
+Notenspiegel und Anteile beziehen sich jeweils nur auf die Klasse. So kannst du die Seiten direkt an die
+Klassenleitungen weitergeben. Ist oben eine Klasse gewählt, ist sie im Druckdialog schon eingestellt.
+
 <!-- seitenumbruch -->
 
 ## 7 Klassenarbeiten und Klausuren
@@ -332,6 +346,23 @@ Bogen, wenn du den Erwartungshorizont abwählst.
 
 **Aufgabenanalyse** (wenn eingeschaltet): Lösungsquote je Aufgabe als Balken, ohne Namen.
 
+**Klassen:** Bei Kursen aus mehreren Klassen gibt es links die Auswahl „alle zusammen / je Klasse eigene Seiten /
+nur Klasse …“ (Kapitel 6). Sie gilt für Punkteliste, Notenabschnitte und Rückmeldebögen. Bei Etiketten zählt
+„Start bei Etikett“ nur für den ersten Bogen.
+
+### Übersicht aller Arbeiten
+
+„**Alle Arbeiten …**“ im Reiter Klassenarbeiten druckt eine Übersicht im Hochformat: eine Zeile je Person, eine
+Spalte je Arbeit mit der Note. Darunter steht für jede Arbeit der **Notenspiegel**, die Zahl der Noten, der
+Durchschnitt, die **Anzahl der Arbeiten schlechter als 4-** und ihr **Anteil** (Oberstufe: unter 5 Punkten).
+
+![Alle Arbeiten eines Kurses, je Klasse eigene Seiten ①](bilder/40_arbeitenuebersicht.png)
+
+- **Zeitraum:** ganzes Schuljahr, 1. oder 2. Halbjahr.
+- **Klassen** ①: alle zusammen, je Klasse eigene Seiten oder nur eine Klasse.
+- In den Zellen: „n. s.“ = schreibt nach, „fehlt“, „befr.“ = befreit, „—“ = zu der Zeit nicht in der Gruppe,
+  \* = Note ohne Punkte festgesetzt. Arbeiten, die nicht zählen, sind grau und im Kopf vermerkt.
+
 Die **Kopfzeile** aller Ausdrucke (Schule, Lehrkraft) stellst du unter Datei → Angaben für Ausdrucke ein, die
 **Schrift** der Ausdrucke im Druckdialog.
 
@@ -352,12 +383,12 @@ Quartale. Rechts stehen die Halbjahresmittel.
 - **Zeiträume …:** umbenennen, Grenzen verschieben, in gleich lange Abschnitte teilen, entfernen oder auf die
   Quartale zurücksetzen. Ein Zeitraum darf nicht über den Halbjahreswechsel gehen.
 - **Drucken / PDF …:** Liste der mündlichen Noten (mit oder ohne Tendenz, Halbjahresmittel, Bemerkungen) oder eine
-  leere Liste zum Eintragen von Hand.
+  leere Liste zum Eintragen von Hand – bei Kursen auch je Klasse (Kapitel 6).
 
-## 11 Schnellerfassung je Stunde
+## 11 Schnellerfassung
 
 Im Reiter **Schnellerfassung** notierst du nebenbei, wie jemand in einer Stunde mitgearbeitet hat – so oft oder
-selten du willst:
+selten du willst. Dazu kommen auf Wunsch Spalten mit kurzem Text, etwa „a1“ für die erste Aufgabe in Technik:
 
 | Eingabe | Bedeutung | Wert |
 |---|---|---|
@@ -367,16 +398,27 @@ selten du willst:
 | – | schwach | 4 |
 | –– | sehr schwach | 5 |
 
-![Schnellerfassung: Tag wählen ①, Durchschnitt als mündliche Note übernehmen ②](bilder/20_schnellerfassung.png)
+![Schnellerfassung: Tag ①, Spalte mit Text ②, Durchschnitt als mündliche Note übernehmen ③](bilder/20_schnellerfassung.png)
 
 1. Oben den mündlichen **Zeitraum** wählen.
 2. Tag wählen ① und „**Stunde hinzufügen**“ – es entsteht eine Spalte für den Tag.
 3. Tippen: **++ + o - --** oder **1** bis **5**. Enter springt nach unten, Entf löscht, Rechtsklick bietet die
    Auswahl per Maus und eine **Notiz** (✎).
 
-Die Spalte **Ø** zeigt den Durchschnitt im Zeitraum und die Note, die daraus folgt (z. B. „2,4 → 2-“). Das ist nur
-ein **Vorschlag**: Er steht grau im Reiter Mündlich, oder du übernimmst ihn mit „Ø als mündliche Note übernehmen …“
-② für alle, die im Zeitraum noch keine mündliche Note haben. Vorhandene Noten bleiben immer unverändert.
+**Spalte mit Text …** ② legt eine Spalte mit Datum, kurzem **Text** (höchstens 20 Zeichen), **Gewicht** und Art an:
+
+![Spalte mit Text, Art und Gewicht](bilder/39_spalte_dialog.png)
+
+- **Eintragen als:** „++ + o – ––“ wie oben oder **Noten** (1–6 mit Tendenz, z. B. 2-; in der Oberstufe Punkte).
+- **Gewicht:** Eine Spalte mit Gewicht 2 zählt im Durchschnitt doppelt. Die Überschrift zeigt es („Karte ×2“).
+- Am selben Tag sind beliebig viele Spalten möglich, z. B. „a1“ und „a2“.
+- **Doppelklick auf die Überschrift** ändert Datum, Text und Gewicht; Rechtsklick auf die Überschrift löscht die
+  Spalte (Bearbeiten → Rückgängig holt sie zurück). Die Art lässt sich nur bei einer leeren Spalte ändern.
+
+Die Spalte **Ø** zeigt den gewichteten Durchschnitt im Zeitraum und die Note, die daraus folgt (z. B. „2,4 → 2-“).
+Noten und Symbole zählen zusammen: ++ = 1 … –– = 5, eine eingetragene 2- zählt 2,3. Das ist nur ein **Vorschlag**:
+Er steht grau im Reiter Mündlich, oder du übernimmst ihn mit „Ø als Note übernehmen …“ ③ für alle, die im Zeitraum
+noch keine mündliche Note haben. Vorhandene Noten bleiben immer unverändert.
 
 <!-- seitenumbruch -->
 
@@ -436,8 +478,15 @@ Gruppe ein ZP10-Fach ist.
 trägst du ein, die Endnote ist 50 % Vornote + 50 % ZP10.
 
 **Notenübersicht drucken:** „Drucken / PDF …“ gibt eine Übersicht im Querformat mit Notenspiegeln je Abschnitt aus.
-Passt nicht alles auf die Seite, lässt das Programm zuerst Teilnoten weg – die festgesetzten Noten stehen immer
-drauf.
+Mit dem Häkchen **Einzelnoten** ① steht – wie in der Ansicht „mit Einzelnoten“ – jede Arbeit („1. KA“ mit Datum)
+und jeder mündliche Zeitraum („1. Qu. mdl.“) als eigene Spalte vor der Note, zu der sie zählen. Ist die Ansicht im
+Reiter auf „mit Einzelnoten“ gestellt, ist das Häkchen schon gesetzt. Bei Kursen gibt es auch hier „je Klasse
+eigene Seiten“ (Kapitel 6).
+
+![Notenübersicht mit Einzelnoten ①](bilder/41_notenuebersicht_druck.png)
+
+Passt nicht alles auf die Seite, lässt das Programm zuerst Teilnoten weg, dann Bemerkung und Vorschläge, zuletzt
+werden die Spalten schmaler – die festgesetzten Noten stehen immer drauf.
 
 Wie die Vorschläge genau entstehen, steht im Anhang (Kapitel 21).
 
@@ -671,8 +720,10 @@ werden als ganze Note übernommen; genau ,5 wird zur besseren Note (2,5 → 2).
 **Oberstufe:** dieselben Regeln mit Punkten 0–15; Standard 50 % Klausuren, 50 % Sonstige Mitarbeit, die Halbjahre
 getrennt; Schnitte auf ganze Punkte gerundet (,5 → mehr Punkte).
 
-**Schnellerfassung:** ++ = 1 … –– = 5; der Durchschnitt im Zeitraum ergibt den Vorschlag (Sek I: nächste Note mit
-Tendenz; Oberstufe: Punkte = 17 − 3 × Durchschnitt, also ++ = 14, o = 8, –– = 2 Punkte).
+**Schnellerfassung:** ++ = 1 … –– = 5; eingetragene Noten zählen mit ihrem Wert (2- = 2,3), eingetragene Punkte
+werden umgerechnet ((17 − Punkte) / 3, also 11 Punkte = 2). Jede Spalte zählt mit ihrem Gewicht. Der gewichtete
+Durchschnitt im Zeitraum ergibt den Vorschlag (Sek I: nächste Note mit Tendenz; Oberstufe: Punkte = 17 − 3 ×
+Durchschnitt, also ++ = 14, o = 8, –– = 2 Punkte).
 
 **Die Note setzt immer du fest.** Alle Vorschläge sind Rechenhilfen.
 

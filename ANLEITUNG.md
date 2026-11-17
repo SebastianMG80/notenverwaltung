@@ -1,4 +1,4 @@
-# Notenverwaltung – Kurzanleitung (Stand 1.2.0)
+# Notenverwaltung – Kurzanleitung (Stand 1.3.0)
 
 Ausführlich mit Bildern: das **Handbuch** (`handbuch/Handbuch.pdf`, liegt jedem Release bei).
 
@@ -54,8 +54,9 @@ Häufige Fragen. Die Hilfe ist im Programm enthalten und funktioniert ohne Inter
      **Rückmeldungen …:** Person für Person schreiben (Strg+Bild auf/ab), Textbausteine per Doppelklick oder
      Kürzel + Strg+Leertaste, Platzhalter wie {Vorname}, {Stärken}, {Übungsbedarf}. Optional (Bearbeiten →
      Einstellungen): Vorschlag aus den Punkten und Aufgabenanalyse (Lösungsquote je Aufgabe, auch als Ausdruck).
-   - **Schnellerfassung:** je Stunde ++ + o - -- (oder 1–5), sporadisch. Ø je Zeitraum → Vorschlag, der im
-     Reiter Mündlich grau in leeren Feldern steht (Rechtsklick → übernehmen).
+   - **Schnellerfassung:** je Stunde ++ + o - -- (oder 1–5), sporadisch. „Spalte mit Text …“: kurzer Text
+     („a1“), Gewicht und Art (++ bis –– oder Noten); Doppelklick auf die Überschrift ändert sie. Gewichteter
+     Ø je Zeitraum → Vorschlag, der im Reiter Mündlich grau in leeren Feldern steht (Rechtsklick → übernehmen).
    - **Sitzplan:** 1 Tische (Vorlagen Reihen/Gruppen/U, Klicken oder Ziehen), 2 Personen (ziehen, tauschen,
      verteilen), 3 Bewerten (Platz antippen → Schnellerfassung). Ausdruck ohne Noten für Vertretungskräfte.
    - **Mündlich:** Noten je Quartal (feiner unterteilbar unter „Zeiträume …“), Eingabe 2, 2+, 2- oder 1,7.
@@ -67,7 +68,11 @@ Häufige Fragen. Die Hilfe ist im Programm enthalten und funktioniert ohne Inter
      Halbjahresnoten ganz. „Zeitraum“: ganzes Jahr oder ein Halbjahr. „Ansicht: mit Einzelnoten“ zeigt jede
      Arbeit und jeden mündlichen Zeitraum vor der Note, zu der sie zählen.
      Bei Deutsch/Englisch/Mathematik in Jahrgang 10: Vornote, ZP10 und Endnote.
-     „Drucken / PDF …“: Notenübersicht mit Quartalen und Notenspiegeln.
+     „Drucken / PDF …“: Notenübersicht mit Quartalen und Notenspiegeln, auf Wunsch mit Einzelnoten.
+   - **Klassenarbeiten → „Alle Arbeiten …“:** Übersicht im Hochformat, eine Spalte je Arbeit, darunter
+     Notenspiegel und Anzahl/Anteil schlechter als 4-.
+   - **Kurse aus mehreren Klassen:** oben „Klasse:“ filtert die Reiter; alle Ausdrucke mit Namen gibt es
+     „je Klasse eigene Seiten“ oder „nur Klasse …“ (Notenspiegel je Klasse).
    - **Schüler:innen:** Mitglieder, Sortierung (Klasse → Alphabet, Alphabet, eigene Reihenfolge), Ein-/Austritt.
 6. **Neues Schuljahr:** Datei → Schuljahr → „Neues Schuljahr aus bisherigem übernehmen …“.
    Oberstufe: aus allen 10. Klassen wird die EF, dann Q1 und Q2; die Q2 endet (Abitur) – alles im Assistenten änderbar.

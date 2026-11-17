@@ -45,10 +45,10 @@ Runde 4 (17.11.2026, Wünsche nach dem Praxiseinsatz; **Upload-Pause bis 01.12.2
 Sebastians Antworten: Klassentrennung für Ausdrucke + Filter am Bildschirm; Notenspiegel auf Klassenseiten nur
 aus der Klasse; Schnellerfassung je Spalte wählbar (++ … –– oder echte Noten); Arbeitenübersicht Zeitraum wählbar.
 - [x] 27 Schnellerfassung: Spalten mit Datum, Text (z. B. „a1“), Gewicht, Art (++/–– oder Note) – Schema 12 (17.11.2026)
-- [ ] 28 Notenübersicht als PDF mit Einzelnoten
-- [ ] 29 Arbeitenübersicht (A4 hoch): eine Spalte je Arbeit, darunter Notenspiegel, Anzahl/Anteil unter 4-
-- [ ] 30 Kurse nach Klassen: Klassenfilter am Bildschirm, Ausdrucke „nur Klasse …“ / „je Klasse eigene Seiten“
-- [ ] 31 Handbuch, Versionsdatei 1.3.0, Version 1.3.0 (lokal)
+- [x] 28 Notenübersicht als PDF mit Einzelnoten (17.11.2026)
+- [x] 29 Arbeitenübersicht (A4 hoch): eine Spalte je Arbeit, darunter Notenspiegel, Anzahl/Anteil unter 4- (17.11.2026)
+- [x] 30 Kurse nach Klassen: Klassenfilter am Bildschirm, Ausdrucke „nur Klasse …“ / „je Klasse eigene Seiten“ (17.11.2026)
+- [x] 31 Handbuch (45 Seiten, 4 neue Bilder), Versionsdatei 1.3.0, Version 1.3.0 – Tag v1.3.0 nur lokal (17.11.2026)
 
 ## Prüfung auf Bugs und Sicherheit (15.11.2026)
 Bericht: `pruefung/BERICHT.md`, Stand der Prüfung: `pruefung/FORTSCHRITT.md`. Zwei schwere Lücken (Sperre per
@@ -61,6 +61,7 @@ Abschnitt 6 des Berichts (u. a. Hauptschlüssel beim Passwortwechsel erneuern, N
 Runde 3 ist abgeschlossen (Etappen 19–26, Version 1.0.0), danach Sicherheitsprüfung → Version 1.1.0.
 16.11.2026: Absturz beim Schließen behoben → Version 1.1.1 (siehe Entscheidungstabelle „Absturz beim Beenden“).
 16.11.2026: Vorbereitung der Veröffentlichung → Version 1.2.0: O1 behoben (neuer Schlüssel beim Passwortwechsel), GPL-3.0 mit Lizenzen der mitgelieferten Software, Handbuch (Markdown + PDF, 41 Seiten, 37 Bilder), Qt-Knöpfe deutsch, Strg+Q auch unter Windows. Repo auf öffentlich stellt Sebastian selbst.
+17.11.2026: Runde 4 → Version 1.3.0 (Schnellerfassung-Spalten, Einzelnoten im Ausdruck, Arbeitenübersicht, Kurse nach Klassen). **Nur lokal committet und getaggt – Upload-Pause bis 01.12.2026.** Am 01.12. nach Sebastians Bestätigung: `git push origin main` und `git push origin v1.3.0` (startet Cloud-Build und Release).
 Warten auf Sebastians Testrunde und seine Entscheidungen zu Abschnitt 6 des Prüfberichts.
 Später: freier Layout-Editor.
 
@@ -148,6 +149,9 @@ Bestätigt (15.11.2026, Runde 3): Schnellerfassung ++ = 1 … –– = 5 als Vor
 | Darstellung | Ansicht: dunkel/hell, Schrift wählen, größer/kleiner (Strg+Plus/Minus), Standard; Druckschrift im Druckdialog; Kopfzeile „Schule · Lehrkraft“ aus Datei → Angaben für Ausdrucke (in der Datenbank) |
 | Notenübersicht | Reiter „Noten“ → Drucken / PDF: A4 quer, Zeitraum 1./2. Halbjahr oder ganzes Jahr, Vorschläge abschaltbar, Notenspiegel der festgesetzten Noten je Halbjahr (2. Hj. = Jahresnote); allgemeiner `VorschauDialog` für weitere Listen |
 | Schnellerfassung-Spalten (Format 12) | Tabelle `erfassung` (Datum, Text ≤ 20 Zeichen, Gewicht 0,5–10, Art symbol/note); `beobachtung` bekommt `erfassung_id` + `note`, behält `lerngruppe_id`/`datum` als Kopie (alte Versionsdateien bleiben vergleichbar); jede alte Stunde = Spalte ohne Text. „Stunde hinzufügen“ = erste Spalte ohne Text mit ++/–– an dem Tag (Sitzplan nutzt dieselbe). Ø gewichtet auf der Symbolskala 1–5: Note = Rechenwert, Punkte → (17 − p)/3 – dadurch bleiben alte Vorschläge exakt gleich. Art nur bei leerer Spalte änderbar; Datum ändern verschiebt die Einträge mit |
+| Notenübersicht mit Einzelnoten | Häkchen im Druckdialog (vorbelegt aus der Ansicht im Reiter); Spalten wie am Bildschirm vor der Note, zu der sie zählen; Spaltenköpfe gekürzt („1. KA“, „2. Qu.“ + Datum bzw. „mdl.“); passt es nicht: erst Teilnoten weg, dann Bemerkung, dann Vorschläge, zuletzt alle Spalten außer Namen schmaler; Legende unter der Tabelle |
+| Arbeitenübersicht | Knopf „Alle Arbeiten …“ im Reiter Klassenarbeiten; A4 hoch; Zeitraum wählbar (Sebastian); Zellen wie Einzelnoten (Status, *, grau = zählt nicht); darunter je Arbeit Notenspiegel (Sek II gebündelt 15–13 …), Noten insgesamt, Durchschnitt (abschaltbar), Anzahl und Anteil schlechter als 4- (Sek II: unter 5 Punkten); Personen: alle, die in mindestens einer Arbeit vorkommen |
+| Kurse nach Klassen | Sebastian: Ausdrucke + Filter, Notenspiegel nur aus der Klasse. `ausgabe/klassen.py`: jede Ausgabe mit Namen nimmt `klasse`; „je Klasse eigene Seiten“ = Ausgaben hintereinander mit eigenen Seitenzahlen (`Zusammen`); gilt für Notenübersicht, Arbeitenübersicht, mündliche Liste, Punkteliste, Notenabschnitte (Startplatz nur beim ersten Bogen), Rückmeldebögen – nicht für die Aufgabenanalyse (ohne Namen). Filter oben in der Lerngruppe nur bei mehr als einer Klasse; wirkt auf Klassenarbeiten, Mündlich, Schnellerfassung, Noten (Sitzplan, Schüler:innen bleiben vollständig); Druckdialoge übernehmen ihn als Vorgabe; beim Gruppenwechsel wieder „alle“ |
 | Repo | eigenes privates Repo `SebastianMG80/notenverwaltung`; im Repo `lernspiele-it` per `.gitignore` ausgeschlossen |
 
 ## Fallstricke

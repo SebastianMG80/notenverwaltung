@@ -151,6 +151,11 @@ zusätzlich in dieser Gruppe.</p>
 <li><b>Fachart:</b> schriftlich (mit Klassenarbeiten/Klausuren) oder nur mündlich.</li>
 <li>Bei einer Klasse kannst du gleich alle Schüler:innen der Klasse aufnehmen.</li>
 </ul>
+<h3>Kurse aus mehreren Klassen</h3>
+<p>Oben neben „Bearbeiten …“ steht dann die Auswahl <b>Klasse</b>: Mit einer Klasse zeigen Klassenarbeiten,
+Mündlich, Schnellerfassung und Noten nur diese Klasse – auch Notenspiegel und Durchschnitte. In allen Ausdrucken
+mit Namen wählst du „alle zusammen“, „je Klasse eigene Seiten“ (z. B. für die Klassenleitungen; Notenspiegel je
+Klasse, eigene Seitenzahlen) oder „nur Klasse …“.</p>
 <h3>Reiter „Schüler:innen“</h3>
 <ul>
 <li><b>Hinzufügen …</b> – weitere Schüler:innen aufnehmen (Mehrfachauswahl mit Strg oder Umschalt).</li>
@@ -235,7 +240,7 @@ Note, die daraus folgt (z. B. „2,4 → 2-“). Noten und Symbole zählen zusam
 eine 2- zählt 2,3. In der Oberstufe wird umgerechnet: Punkte = 17 − 3 × Ø (++ = 14, o = 8, –– = 2), eingetragene
 Punkte zählen genau mit ihrem Wert.</li>
 <li>Der Durchschnitt ist nur ein <b>Vorschlag</b>: Im Reiter <a href="#muendlich">Mündlich</a> steht er grau in
-Klammern in leeren Feldern; Rechtsklick → übernehmen. Oder hier „Ø als mündliche Note übernehmen …“ für alle
+Klammern in leeren Feldern; Rechtsklick → übernehmen. Oder hier „Ø als Note übernehmen …“ für alle
 ohne Note. Vorhandene Noten bleiben immer unverändert.</li>
 <li>Schneller per <a href="#sitzplan">Sitzplan</a>: Platz antippen, Bewertung wählen.</li>
 </ul>
@@ -321,8 +326,8 @@ sein.</li>
 → <a href="#oberstufe">Oberstufe</a></li>
 </ul>
 """),
-    Thema("drucken", "Drucken: Punkteliste, Abschnitte, Rückmeldebogen", """
-<h2>Drucken: Punkteliste, Abschnitte, Rückmeldebogen</h2>
+    Thema("drucken", "Drucken: Punkteliste, Abschnitte, Rückmeldebogen, alle Arbeiten", """
+<h2>Drucken: Punkteliste, Abschnitte, Rückmeldebogen, alle Arbeiten</h2>
 <p>In den Klassenarbeiten öffnet <b>„Drucken / PDF …“</b> die Druckvorschau. Links wählst du, was gedruckt wird,
 rechts siehst du das Ergebnis. „Als PDF speichern …“ legt eine PDF-Datei an – sie enthält Noten, also bitte
 nicht in einer Cloud ablegen.</p>
@@ -337,7 +342,12 @@ eigenen Zeilen. Ist der Text lang (z. B. aus der <a href="#ki">KI-Hilfe</a>), wi
 (bis 7 pt, für alle Bögen gleich). Reicht das nicht, geht der Bogen auf einer Folgeseite weiter; Note, Rückmeldung und
 Unterschriften stehen dann zusammen am Ende. Für beidseitigen Druck gibt es die Option „jeder Bogen beginnt auf
 einem neuen Blatt“. Kürzer wird der Bogen, wenn du den Erwartungshorizont abwählst.</li>
+<li><b>Klassen</b> (Kurse aus mehreren Klassen): alle zusammen, je Klasse eigene Seiten oder nur eine Klasse.</li>
 </ul>
+<h3>Alle Arbeiten</h3>
+<p><b>„Alle Arbeiten …“</b> im Reiter Klassenarbeiten: Übersicht im Hochformat, eine Spalte je Arbeit mit den Noten.
+Darunter je Arbeit Notenspiegel, Zahl der Noten, Durchschnitt, Anzahl und Anteil schlechter als 4- (Oberstufe: unter
+5 Punkten). Zeitraum (Halbjahr oder ganzes Jahr) und Klassen sind wählbar.</p>
 <p>Weitere Ausdrucke: <a href="#muendlich">Liste der mündlichen Noten</a> und
 <a href="#noten">Notenübersicht</a>. Schule und Lehrkraft in der Kopfzeile: Datei → Angaben für Ausdrucke.
 Die Schrift der Ausdrucke wählst du im Druckdialog. → <a href="#darstellung">Darstellung</a></p>
@@ -407,8 +417,10 @@ Note, zu der sie zählen. Graue Einträge zählen nicht (fehlt, befreit, Arbeit 
 <p>Deutsch, Englisch und Mathematik in Jahrgang 10: Vornote aus dem ganzen Jahr, die ZP10-Note trägst du ein,
 Endnote = 50 % Vornote + 50 % ZP10.</p>
 <h3>Notenübersicht drucken</h3>
-<p><b>„Drucken / PDF …“</b>: Übersicht im Querformat mit Notenspiegeln je Abschnitt. Passt nicht alles auf die
-Seite, lässt das Programm zuerst Teilnoten weg – die festgesetzten Noten stehen immer drauf.</p>
+<p><b>„Drucken / PDF …“</b>: Übersicht im Querformat mit Notenspiegeln je Abschnitt. Mit dem Häkchen
+<b>Einzelnoten</b> steht jede Arbeit und jeder mündliche Zeitraum als eigene Spalte davor (vorbelegt, wenn die Ansicht
+„mit Einzelnoten“ gewählt ist). Bei Kursen auch je Klasse. Passt nicht alles auf die Seite, lässt das Programm
+zuerst Teilnoten weg, dann Bemerkung und Vorschläge – die festgesetzten Noten stehen immer drauf.</p>
 """),
     Thema("oberstufe", "Oberstufe (EF, Q1, Q2)", """
 <h2>Oberstufe (EF, Q1, Q2)</h2>
