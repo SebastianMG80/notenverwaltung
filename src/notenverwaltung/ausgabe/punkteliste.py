@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from PySide6.QtCore import Qt
 
+from notenverwaltung.ausgabe.klassen import titel_mit_klasse
 from notenverwaltung.ausgabe.seite import Ausgabe, Seite
 from notenverwaltung.modell.arbeiten import STATUS, Arbeit, Arbeiten, Ergebnis
 from notenverwaltung.modell.noten import zahl_text
@@ -45,21 +46,23 @@ class ListenOptionen:
 class Punkteliste(Ausgabe):
     quer = True
 
-    def __init__(self, ar: Arbeiten, arbeit: Arbeit, optionen: ListenOptionen | None = None) -> None:
+    def __init__(self, ar: Arbeiten, arbeit: Arbeit, optionen: ListenOptionen | None = None,
+                 klasse: str | None = None) -> None:
         self.ar, self.arbeit = ar, arbeit
         self.o = optionen or ListenOptionen()
         self.gruppe = ar.sd.lerngruppe(arbeit.lerngruppe_id)
         self.jahr = ar.sd.schuljahr(self.gruppe.schuljahr_id)
         self.aufgaben = ar.aufgaben(arbeit.id)
         self.hoechst = sum(a.max_punkte for a in self.aufgaben)
-        alle = ar.ergebnisse(arbeit.id)
+        alle = [e for e in ar.ergebnisse(arbeit.id) if klasse is None or e.mitglied.klasse == klasse]
+        self.klasse = klasse
         zeilen = [e for e in alle if e.erwartet or e.summe is not None or e.note is not None]
         if self.o.leere_ausblenden:
             zeilen = [e for e in zeilen if e.summe is not None or e.note is not None or e.status]
         self.zeilen: list[Ergebnis] = zeilen
         self.statistik = ar.aufgaben_statistik(arbeit.id, alle)
         self.spiegel = ar.notenspiegel(arbeit.id, alle)
-        self.titel = f"Punkteliste {self.gruppe.bezeichnung} – {arbeit.titel}"
+        self.titel = titel_mit_klasse(f"Punkteliste {self.gruppe.bezeichnung} – {arbeit.titel}", klasse)
         # Spaltenbreiten
         fest = {"nr": 8, "nach": 34, "vor": 26, "kl": 10, "summe": 14, "note": 11}
         rest = BREITE - sum(fest.values())
@@ -92,7 +95,8 @@ class Punkteliste(Ausgabe):
     def _kopf(self, s: Seite, nummer: int) -> None:
         s.stift("#000000")
         s.schrift(14, fett=True)
-        s.text(RAND, RAND, BREITE * 0.7, 7, f"{self.arbeit.titel} – {self.gruppe.bezeichnung}", LINKS)
+        s.text(RAND, RAND, BREITE * 0.7, 7, titel_mit_klasse(f"{self.arbeit.titel} – {self.gruppe.bezeichnung}",
+                                                             self.klasse), LINKS)
         s.schrift(9)
         s.stift("#333333")
         teile = [self.gruppe.fach, f"geschrieben am {self.arbeit.datum:%d.%m.%Y}",

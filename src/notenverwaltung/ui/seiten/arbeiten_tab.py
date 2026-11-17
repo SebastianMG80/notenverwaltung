@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QComboBox,
+    QFormLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -64,6 +65,7 @@ class PunkteModell(QAbstractTableModel):
         self.aufgaben = []
         self.ergebnisse: list[Ergebnis] = []
         self.alle_zeigen = False
+        self.klasse: str | None = None          # Klassenfilter der Lerngruppe (None = alle)
         self.statistik = []
 
     # ---- Laden
@@ -79,7 +81,7 @@ class PunkteModell(QAbstractTableModel):
         if self.arbeit is None:
             self.ergebnisse, self.statistik = [], []
             return
-        alle = self.ar.ergebnisse(self.arbeit.id)
+        alle = [e for e in self.ar.ergebnisse(self.arbeit.id) if self.klasse is None or e.mitglied.klasse == self.klasse]
         self.ergebnisse = [e for e in alle if self.alle_zeigen or e.erwartet or e.summe is not None]
         self.statistik = self.ar.aufgaben_statistik(self.arbeit.id, alle)
 
@@ -367,6 +369,7 @@ class PunkteRaster(EingabeRaster):
 
 class ArbeitenTab(QWidget):
     geaendert = Signal()
+    klasse: str | None = None          # Klassenfilter der Lerngruppe (None = alle)
 
     def __init__(self) -> None:
         super().__init__()
@@ -389,6 +392,10 @@ class ArbeitenTab(QWidget):
         self.k_loeschen.clicked.connect(self.loeschen)
         self.k_drucken = QPushButton("Drucken / PDF …")
         self.k_drucken.clicked.connect(self.drucken)
+        self.k_uebersicht = QPushButton("Alle Arbeiten …")
+        self.k_uebersicht.setToolTip("Übersicht aller Arbeiten (A4 hoch): Noten je Arbeit, darunter Notenspiegel "
+                                     "und Anteil schlechter als 4-")
+        self.k_uebersicht.clicked.connect(self.uebersicht)
         self.k_rueckmeldung = QPushButton("Rückmeldungen …")
         self.k_rueckmeldung.setToolTip("Rückmeldungen an die Schüler:innen schreiben – mit Textbausteinen, "
                                        "Person für Person")
@@ -400,6 +407,7 @@ class ArbeitenTab(QWidget):
         oben.addWidget(self.k_loeschen)
         oben.addWidget(self.k_drucken)
         oben.addWidget(self.k_rueckmeldung)
+        oben.addWidget(self.k_uebersicht)
         oben.addStretch(1)
         oben.addWidget(self.k_ki)
         oben.addWidget(self.k_neu)
@@ -493,6 +501,7 @@ class ArbeitenTab(QWidget):
             self.modell.neu_berechnet.connect(self._fortschritt)
             self.raster.setModel(self.modell)
             self.raster.selectionModel().currentChanged.connect(self._fortschritt)
+        self.modell.klasse = self.klasse
         bisher = arbeit_id if arbeit_id is not None else self.auswahl.currentData()
         self.auswahl.blockSignals(True)
         self.auswahl.clear()
@@ -501,6 +510,7 @@ class ArbeitenTab(QWidget):
         idx = self.auswahl.findData(bisher)
         self.auswahl.setCurrentIndex(idx if idx >= 0 else self.auswahl.count() - 1)
         self.auswahl.blockSignals(False)
+        self.k_uebersicht.setEnabled(self.auswahl.count() > 0)
         self._arbeit_gewaehlt()
 
     def aktuelle_arbeit(self) -> Arbeit | None:
@@ -649,7 +659,55 @@ class ArbeitenTab(QWidget):
 
         a = self.aktuelle_arbeit()
         if a:
-            DruckDialog(self.ar, a, self).exec()
+            self._druckdialog = DruckDialog(self.ar, a, self, klasse=self.klasse)
+            self._druckdialog.exec()
+
+    def uebersicht(self) -> None:
+        """Arbeitenübersicht (A4 hoch) mit Vorschau: Zeitraum, Klassen, Durchschnitt."""
+        from notenverwaltung.ausgabe.arbeitenuebersicht import ArbeitenOptionen, Arbeitenuebersicht
+        from notenverwaltung.ausgabe.klassen import JE_KLASSE, klassen, nach_klassen
+        from notenverwaltung.ui.klassenwahl import Klassenwahl
+        from notenverwaltung.ui.vorschau_dialog import VorschauDialog
+
+        optionen = QWidget()
+        form = QFormLayout(optionen)
+        form.setContentsMargins(0, 0, 0, 0)
+        zeitraum = QComboBox()
+        zeitraum.addItem("ganzes Schuljahr", None)
+        zeitraum.addItem("1. Halbjahr", 1)
+        zeitraum.addItem("2. Halbjahr", 2)
+        form.addRow("Zeitraum:", zeitraum)
+        alle_klassen = klassen(self.sd.mitglieder(self.gruppe.id))
+        klasse = Klassenwahl(alle_klassen, self.klasse)
+        if klasse.noetig:
+            form.addRow("Klassen:", klasse)
+        else:
+            klasse.hide()
+        schnitt = QCheckBox("Durchschnitt je Arbeit")
+        schnitt.setChecked(True)
+        zebra = QCheckBox("Zeilen abwechselnd tönen")
+        zebra.setChecked(True)
+        form.addRow(schnitt)
+        form.addRow(zebra)
+
+        def baue():
+            o = ArbeitenOptionen(halbjahr=zeitraum.currentData(), zebra=zebra.isChecked(), schnitt=schnitt.isChecked())
+            return nach_klassen(lambda kl: Arbeitenuebersicht(self.ar, self.gruppe.id, o, kl), klasse.wert(),
+                                alle_klassen)
+
+        def dateiname():
+            w = klasse.wert()
+            zusatz = "" if w is None else " je Klasse" if w == JE_KLASSE else f" {w}"
+            return f"Arbeiten {self.gruppe.bezeichnung}{zusatz} {self.jahr.bezeichnung.replace('/', '-')}.pdf"
+
+        d = VorschauDialog(f"Alle Arbeiten – {self.gruppe.bezeichnung}", baue, optionen, self.sd.v, dateiname, self)
+        for w in (zeitraum, klasse):
+            w.currentIndexChanged.connect(d.aktualisieren)
+        for c in (schnitt, zebra):
+            c.toggled.connect(d.aktualisieren)
+        d.aktualisieren()
+        self._uebersichtdialog = d  # für Tests erreichbar
+        d.exec()
 
     def loeschen(self) -> None:
         a = self.aktuelle_arbeit()

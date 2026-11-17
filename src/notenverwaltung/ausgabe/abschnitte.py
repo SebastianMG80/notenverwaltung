@@ -20,6 +20,7 @@ from datetime import date
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontMetricsF
 
+from notenverwaltung.ausgabe.klassen import titel_mit_klasse
 from notenverwaltung.ausgabe.seite import Ausgabe, Seite
 from notenverwaltung.modell.arbeiten import Arbeit, Arbeiten, Aufgabe, Ergebnis
 from notenverwaltung.modell.noten import zahl_text
@@ -76,7 +77,7 @@ def freies_format(breite: float, hoehe: float, rand: float = 5.0) -> Format:
 class Notenabschnitte(Ausgabe):
     def __init__(self, ar: Arbeiten, arbeit: Arbeit, fmt: Format, startplatz: int = 0, nur_mit_note: bool = True,
                  rahmen: bool | None = None, datum: date | None = None, schueler_ids: list[int] | None = None,
-                 blattrand: float = BLATTRAND) -> None:
+                 blattrand: float = BLATTRAND, klasse: str | None = None) -> None:
         self.ar = ar
         self.blattrand = blattrand
         self.arbeit = arbeit
@@ -87,13 +88,13 @@ class Notenabschnitte(Ausgabe):
         self.gruppe = ar.sd.lerngruppe(arbeit.lerngruppe_id)
         self.aufgaben: list[Aufgabe] = ar.aufgaben(arbeit.id)
         self.hoechst = sum(a.max_punkte for a in self.aufgaben)
-        ergebnisse = ar.ergebnisse(arbeit.id)
+        ergebnisse = [e for e in ar.ergebnisse(arbeit.id) if klasse is None or e.mitglied.klasse == klasse]
         if schueler_ids is not None:
             ergebnisse = [e for e in ergebnisse if e.mitglied.schueler.id in schueler_ids]
         elif nur_mit_note:
             ergebnisse = [e for e in ergebnisse if e.note is not None]
         self.ergebnisse: list[Ergebnis] = ergebnisse
-        self.titel = f"Notenabschnitte {self.gruppe.bezeichnung} – {arbeit.titel}"
+        self.titel = titel_mit_klasse(f"Notenabschnitte {self.gruppe.bezeichnung} – {arbeit.titel}", klasse)
 
     def seitenzahl(self) -> int:
         return max(1, math.ceil((self.startplatz + len(self.ergebnisse)) / self.fmt.je_seite))

@@ -26,7 +26,7 @@ from notenverwaltung.ui.bausteine import Hinweis, fehler
 
 class VorschauDialog(QDialog):
     def __init__(self, titel: str, baue: Callable[[], Ausgabe], optionen: QWidget, verbindung,
-                 dateiname: str, parent: QWidget | None = None) -> None:
+                 dateiname: str | Callable[[], str], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.baue, self.verbindung, self.dateiname = baue, verbindung, dateiname
         self.ausgabe: Ausgabe | None = None
@@ -91,7 +91,8 @@ class VorschauDialog(QDialog):
 
     def als_pdf(self) -> None:
         ordner = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
-        name = "".join(z if z not in '\\/:*?"<>|' else "_" for z in self.dateiname)
+        roh = self.dateiname() if callable(self.dateiname) else self.dateiname   # Name darf von Optionen abhängen
+        name = "".join(z if z not in '\\/:*?"<>|' else "_" for z in roh)
         pfad, _ = QFileDialog.getSaveFileName(self, "Als PDF speichern", str(Path(ordner) / name), "PDF-Dateien (*.pdf)")
         if not pfad:
             return

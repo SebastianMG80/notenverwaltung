@@ -16,6 +16,7 @@ from functools import partial
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontMetricsF
 
+from notenverwaltung.ausgabe.klassen import titel_mit_klasse
 from notenverwaltung.ausgabe.seite import Ausgabe, Messung, Seite
 from notenverwaltung.modell.arbeiten import STATUS, Arbeit, Arbeiten, Aufgabe, Ergebnis
 from notenverwaltung.modell.noten import zahl_text
@@ -63,7 +64,7 @@ def absaetze(text: str) -> list[str]:
 class Rueckmeldebogen(Ausgabe):
     def __init__(self, ar: Arbeiten, arbeit: Arbeit, nur_mit_note: bool = True, erwartung: bool = True,
                  unterschrift: bool = True, datum: date | None = None, schueler_ids: list[int] | None = None,
-                 beidseitig: bool = False) -> None:
+                 beidseitig: bool = False, klasse: str | None = None) -> None:
         self.ar, self.arbeit = ar, arbeit
         self.erwartung = erwartung
         self.unterschrift = unterschrift
@@ -72,13 +73,13 @@ class Rueckmeldebogen(Ausgabe):
         self.gruppe = ar.sd.lerngruppe(arbeit.lerngruppe_id)
         self.aufgaben = ar.aufgaben(arbeit.id)
         self.hoechst = sum(a.max_punkte for a in self.aufgaben)
-        ergebnisse = ar.ergebnisse(arbeit.id)
+        ergebnisse = [e for e in ar.ergebnisse(arbeit.id) if klasse is None or e.mitglied.klasse == klasse]
         if schueler_ids is not None:
             ergebnisse = [e for e in ergebnisse if e.mitglied.schueler.id in schueler_ids]
         elif nur_mit_note:
             ergebnisse = [e for e in ergebnisse if e.note is not None]
         self.ergebnisse: list[Ergebnis] = ergebnisse
-        self.titel = f"Rückmeldebögen {self.gruppe.bezeichnung} – {arbeit.titel}"
+        self.titel = titel_mit_klasse(f"Rückmeldebögen {self.gruppe.bezeichnung} – {arbeit.titel}", klasse)
         self._plan_fuer: tuple | None = None
         self._seiten: list[list[Op] | None] = []
         self.seiten_je_bogen: list[int] = []

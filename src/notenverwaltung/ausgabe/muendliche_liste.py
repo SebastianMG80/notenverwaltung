@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from PySide6.QtCore import Qt
 
+from notenverwaltung.ausgabe.klassen import titel_mit_klasse
 from notenverwaltung.ausgabe.seite import Ausgabe, Seite
 from notenverwaltung.modell.muendlich import Muendlich, Zeitraum
 from notenverwaltung.modell.stammdaten import Mitglied
@@ -56,7 +57,8 @@ class _Seite:
 
 
 class MuendlicheListe(Ausgabe):
-    def __init__(self, mu: Muendlich, lerngruppe_id: int, optionen: MuendlichOptionen | None = None) -> None:
+    def __init__(self, mu: Muendlich, lerngruppe_id: int, optionen: MuendlichOptionen | None = None,
+                 klasse: str | None = None) -> None:
         self.mu = mu
         self.o = optionen or MuendlichOptionen()
         self.gruppe = mu.sd.lerngruppe(lerngruppe_id)
@@ -68,7 +70,8 @@ class MuendlicheListe(Ausgabe):
         self.noten = {} if o.leerliste else mu.noten(lerngruppe_id)
         self.mit_mittel = o.mittel and not o.leerliste
 
-        mitglieder = [m for m in mu.sd.mitglieder(lerngruppe_id)
+        mitglieder = [m for m in mu.sd.mitglieder(lerngruppe_id) if klasse is None or m.klasse == klasse]
+        mitglieder = [m for m in mitglieder
                       if o.ausgetretene or (any(z.erfasst(m) for z in self.zeitraeume)
                                             and (m.ende is None or m.ende >= self.jahr.beginn))]
         if o.leere_ausblenden and not o.leerliste:
@@ -87,7 +90,7 @@ class MuendlicheListe(Ausgabe):
 
         zeitraum = {1: "1. Halbjahr", 2: "2. Halbjahr", None: "ganzes Schuljahr"}[o.halbjahr]
         art = "Liste zum Eintragen" if o.leerliste else "Mündliche Noten"
-        self.titel = f"{art} {self.gruppe.bezeichnung} – {zeitraum}"
+        self.titel = titel_mit_klasse(f"{art} {self.gruppe.bezeichnung} – {zeitraum}", klasse)
         self._seiten = self._umbrechen()
 
     # ---- Aufteilung auf Seiten ----------------------------------------------------------------

@@ -254,6 +254,7 @@ class StundenModell(QAbstractTableModel):
 
 class StundenTab(QWidget):
     geaendert = Signal()
+    klasse: str | None = None          # Klassenfilter der Lerngruppe (None = alle)
 
     def __init__(self) -> None:
         super().__init__()
@@ -305,7 +306,7 @@ class StundenTab(QWidget):
         lay.addWidget(self.hilfe)
 
     # ---- Anzeige ---------------------------------------------------------------------------------
-    def zeige(self, sd: Stammdaten, jahr: Schuljahr, gruppe: Lerngruppe, klasse: str | None = None) -> None:
+    def zeige(self, sd: Stammdaten, jahr: Schuljahr, gruppe: Lerngruppe) -> None:
         if self.sd is not sd or self.modell is None:
             self.sd = sd
             self.mu = Muendlich(sd.v)
@@ -313,7 +314,7 @@ class StundenTab(QWidget):
             self.modell = StundenModell(self.st, sd)
             self.modell.fehler.connect(lambda t: self.meldung.setze(t, "fehler"))
             self.raster.setModel(self.modell)
-        self.modell.klasse = klasse
+        self.modell.klasse = self.klasse
         self.jahr, self.gruppe = jahr, gruppe
         self.datum.begrenze(jahr.beginn, jahr.ende)
         heute = date.today()

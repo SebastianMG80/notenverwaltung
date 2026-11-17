@@ -1,8 +1,12 @@
 """Notenübersicht einer Lerngruppe (A4 quer): schriftlich, mündlich, Vorschlag und festgesetzte Note je Abschnitt
 in der Reihenfolge der Abgabe (Q1 – 1. Hj. – Q3 – 2. Hj.) sowie Notenspiegel je Abschnitt.
 
-Passt nicht alles auf die Seite, fallen zuerst die Teilnoten der Quartale weg, dann die der Halbjahre,
-dann werden Vorschläge ohne Zahlenwert gezeigt – die festgesetzten Noten bleiben immer.
+Mit Einzelnoten steht jede Arbeit und jeder mündliche Zeitraum als eigene Spalte vor der Note, zu der sie zählt
+(wie im Reiter „Noten“). Passt nicht alles auf die Seite, fallen zuerst die Teilnoten der Quartale weg, dann die
+der Halbjahre, dann werden Vorschläge ohne Zahlenwert gezeigt, dann entfallen Bemerkung und Vorschläge, zuletzt
+werden die Spalten schmaler – die festgesetzten Noten bleiben immer.
+
+Mit `klasse` zeigt die Übersicht nur die Schüler:innen dieser Klasse (Kurse); der Notenspiegel zählt dann nur sie.
 """
 
 from __future__ import annotations
@@ -11,9 +15,10 @@ from dataclasses import dataclass
 
 from PySide6.QtCore import Qt
 
+from notenverwaltung.ausgabe.klassen import titel_mit_klasse
 from notenverwaltung.ausgabe.seite import Ausgabe, Seite
 from notenverwaltung.modell.noten import Note, Notenspiegel
-from notenverwaltung.modell.zeugnis import Zeile, Zeugnis
+from notenverwaltung.modell.zeugnis import Einzelspalte, Zeile, Zeugnis
 
 LINKS = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 RECHTS = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
@@ -24,8 +29,21 @@ HOEHE = 210 - 2 * RAND
 ZEILE = 6.0
 KOPF = 17.0
 TKOPF = 10.0
+TKOPF_EINZEL = 13.0
+LEGENDE = 6.0
 FUSS = 36.0
 BEMERKUNG_MIN = 25.0
+
+
+KUERZEL = (("Klassenarbeit", "KA"), ("klassenarbeit", "KA"), ("Klausur", "Klaus."), ("Quartal", "Qu."),
+           ("Halbjahr", "Hj."), ("Lernerfolgskontrolle", "LEK"), ("Vokabeltest", "Vok.-Test"))
+
+
+def kurztitel(titel: str) -> str:
+    """Kurzform für schmale Spaltenköpfe: „1. Klassenarbeit“ → „1. KA“, „2. Quartal“ → „2. Qu.“."""
+    for lang, kurz in KUERZEL:
+        titel = titel.replace(lang, kurz)
+    return titel
 
 
 def _z(wert: float | None) -> str:
@@ -40,27 +58,40 @@ class UebersichtOptionen:
     zebra: bool = True
     notenspiegel: bool = True
     quartale: bool = True                # Quartalsnoten (1. und 3. Quartal)
+    einzelnoten: bool = False            # jede Arbeit und jeder mündliche Zeitraum als eigene Spalte
 
 
 class Notenuebersicht(Ausgabe):
     quer = True
 
-    def __init__(self, zg: Zeugnis, lerngruppe_id: int, optionen: UebersichtOptionen | None = None) -> None:
+    def __init__(self, zg: Zeugnis, lerngruppe_id: int, optionen: UebersichtOptionen | None = None,
+                 klasse: str | None = None) -> None:
         self.zg = zg
         self.o = optionen or UebersichtOptionen()
+        self.klasse = klasse
         self.gruppe = zg.sd.lerngruppe(lerngruppe_id)
         self.jahr = zg.sd.schuljahr(self.gruppe.schuljahr_id)
         self.gw = zg.gewichtung(self.gruppe)
         zeilen = zg.zeilen(lerngruppe_id)
+        if klasse is not None:
+            zeilen = [z for z in zeilen if z.mitglied.klasse == klasse]
         if self.o.leere_ausblenden:
             zeilen = [z for z in zeilen if z.fest or any(v.wert is not None for v in z.vorschlag.values())]
         self.zeilen: list[Zeile] = zeilen
+        self.einzel: list[Einzelspalte] = []
+        self.einzelwerte: dict = {}
+        if self.o.einzelnoten:
+            quartale = {None: (1, 2, 3, 4), 1: (1, 2), 2: (3, 4)}[self.o.halbjahr]
+            einzel, self.einzelwerte = zg.einzelnoten(lerngruppe_id)
+            self.einzel = [e for e in einzel if e.quartal in quartale]
+        self.tkopf = TKOPF_EINZEL if self.einzel else TKOPF
         self.spalten = self._passende_spalten()
         zeitraum = {1: "1. Halbjahr", 2: "2. Halbjahr", None: "ganzes Schuljahr"}[self.o.halbjahr]
-        self.titel = f"Notenübersicht {self.gruppe.bezeichnung} – {zeitraum}"
-        pro_seite = int((HOEHE - KOPF - TKOPF) // ZEILE)
+        self.titel = titel_mit_klasse(f"Notenübersicht {self.gruppe.bezeichnung} – {zeitraum}", klasse)
+        legende = LEGENDE if self.einzel else 0.0
+        pro_seite = int((HOEHE - KOPF - self.tkopf - legende) // ZEILE)
         self._seiten = [zeilen[i:i + pro_seite] for i in range(0, max(1, len(zeilen)), pro_seite)] or [[]]
-        rest = KOPF + TKOPF + len(self._seiten[-1]) * ZEILE
+        rest = KOPF + self.tkopf + len(self._seiten[-1]) * ZEILE + legende
         self._fuss_extra = self.o.notenspiegel and rest + FUSS > HOEHE
 
     def _passende_spalten(self) -> list[tuple[str, str, float]]:
@@ -68,28 +99,48 @@ class Notenuebersicht(Ausgabe):
         stufen = [dict(q_teile=True, hj_teile=True, kompakt=False), dict(q_teile=False, hj_teile=True, kompakt=False),
                   dict(q_teile=False, hj_teile=False, kompakt=False), dict(q_teile=False, hj_teile=False, kompakt=True),
                   dict(q_teile=False, hj_teile=False, kompakt=True, name=40.0)]
+        if self.einzel:     # viele Spalten: Bemerkung und Vorschläge dürfen weichen
+            stufen += [dict(q_teile=False, hj_teile=False, kompakt=True, name=40.0, einzel_b=10.0, bemerkung=False),
+                       dict(q_teile=False, hj_teile=False, kompakt=True, name=38.0, einzel_b=9.0, bemerkung=False,
+                            vorschlaege=False)]
         for st in stufen:
             s = self._spalten(**st)
-            if sum(b for _, _, b in s[:-1]) <= BREITE - BEMERKUNG_MIN:
+            noetig = BEMERKUNG_MIN if st.get("bemerkung", True) else 0.0
+            if sum(b for _, k, b in s if k != "bem") <= BREITE - noetig:
                 break
+        else:               # passt immer noch nicht: alle Spalten außer dem Namen gleichmäßig schmaler
+            fest = sum(b for _, k, b in s if k == "name")
+            faktor = (BREITE - fest) / (sum(b for _, _, b in s) - fest)
+            s = [(kopf, k, b if k == "name" else b * faktor) for kopf, k, b in s]
         self.stufe = st
         return s
 
+    def _einzelspalte(self, e: Einzelspalte, b: float) -> tuple[str, str, float]:
+        zeichen = max(4, int(b / 1.35))          # je Zeile bei 6,5 pt
+        titel = kurztitel(e.titel)
+        if len(titel) > 2 * zeichen:
+            titel = titel[:2 * zeichen - 1].rstrip() + "…"
+        unten = f"{e.von:%d.%m.}" if e.art == "arbeit" else "mdl."
+        return (f"{titel}\n{unten}", f"e:{e.schluessel}", b)
+
     def _spalten(self, q_teile: bool = True, hj_teile: bool = True, kompakt: bool = False,
-                 name: float = 50.0) -> list[tuple[str, str, float]]:
+                 name: float = 50.0, einzel_b: float = 12.0, bemerkung: bool = True,
+                 vorschlaege: bool = True) -> list[tuple[str, str, float]]:
         s = [("Nr.", "nr", 9), ("Name", "name", name), ("Kl.", "kl", 11)]
         halbjahre = (1, 2) if self.o.halbjahr is None else (self.o.halbjahr,)
         vb = 15 if kompakt else 24
-        v = self.o.vorschlaege
+        v = self.o.vorschlaege and vorschlaege
         for h in halbjahre:
             p = f"{h}. Hj. "
+            q = 2 * h - 1
+            s += [self._einzelspalte(e, einzel_b) for e in self.einzel if e.quartal == q]
             if self.o.quartale:
-                q = 2 * h - 1
                 if q_teile:
                     s += [(f"Q{q} schriftl.", f"sq{q}", 20), (f"Q{q} mündl.", f"mq{q}", 20)]
                 if v:
                     s.append((f"Q{q} Vorschl.", f"v:q{q}", vb))
                 s.append((f"Q{q} Note", f"f:q{q}", 18))
+            s += [self._einzelspalte(e, einzel_b) for e in self.einzel if e.quartal == q + 1]
             if h == 2 and self.gw.zp10:
                 if hj_teile:
                     s += [(p + "schriftl.", "s1+2", 20), (p + "mündl.", "m1+2", 20)]
@@ -106,7 +157,10 @@ class Notenuebersicht(Ausgabe):
                 s.append((p + ("Vorschl." if kompakt else "Vorschlag"), f"v:hj{h}", vb))
             s.append((p + "Zeugnis", f"f:hj{h}", 20))
         rest = BREITE - sum(b for _, _, b in s)
-        s.append(("Bemerkung", "bem", max(BEMERKUNG_MIN, rest)))
+        if bemerkung:
+            s.append(("Bemerkung", "bem", max(BEMERKUNG_MIN, rest)))
+        elif rest > 0:                      # Restbreite dem Namen geben
+            s[1] = (s[1][0], s[1][1], s[1][2] + rest)
         return s
 
     def seitenzahl(self) -> int:
@@ -115,6 +169,9 @@ class Notenuebersicht(Ausgabe):
     def _wert(self, z: Zeile, inhalt: str) -> tuple[str, bool]:
         """(Text, fett)."""
         m = z.mitglied
+        if inhalt.startswith("e:"):
+            e = self.einzelwerte.get((inhalt[2:], m.schueler.id))
+            return (e.text if e else ""), False
         if inhalt == "nr":
             return str(m.nummer), False
         if inhalt == "name":
@@ -165,6 +222,14 @@ class Notenuebersicht(Ausgabe):
         y = RAND + KOPF
         if nummer < len(self._seiten):
             y = self._tabelle(s, y, self._seiten[nummer])
+            if self.einzel:
+                s.schrift(7)
+                s.stift("#555555")
+                s.text(RAND, y + 1, BREITE, LEGENDE - 1,
+                       "Einzelnoten: Arbeiten mit Datum, „mdl.“ = mündlicher Zeitraum (Beginn) · * = Note ohne Punkte "
+                       "festgesetzt · grau: zählt nicht, fehlt, befreit oder nicht in der Gruppe · "
+                       "n. s. = schreibt nach", LINKS)
+                y += LEGENDE
             if self.o.notenspiegel and nummer == len(self._seiten) - 1 and not self._fuss_extra:
                 self._spiegel(s, y + 6)
         else:
@@ -172,28 +237,40 @@ class Notenuebersicht(Ausgabe):
 
     def _tabelle(self, s: Seite, y: float, zeilen: list[Zeile]) -> float:
         x0 = RAND
-        s.flaeche(RAND, y, BREITE, TKOPF, "#e2e2e2")
+        tk = self.tkopf
+        s.flaeche(RAND, y, BREITE, tk, "#e2e2e2")
         s.stift("#000000")
         x = x0
         for kopf, inhalt, b in self.spalten:
+            if inhalt.startswith("e:"):
+                s.flaeche(x, y, b, tk, "#eef0f2")
+                s.stift("#000000")
+                s.schrift(6.5, fett=True)
+                s.text(x + 0.5, y, b - 1, tk, kopf, MITTE, umbruch=True)
+                x += b
+                continue
             s.schrift(7.5, fett=True)
             text = kopf.replace(" Hj. ", " Hj.\n").replace(" Vorschl.", "\nVorschl.").replace("\n\n", "\n")
             if text.startswith("Q") and " " in text and "\n" not in text:
                 text = text.replace(" ", "\n", 1)
-            s.text(x + 1, y, b - 2, TKOPF, text, LINKS if inhalt in ("name", "bem") else MITTE, umbruch=True)
+            s.text(x + 1, y, b - 2, tk, text, LINKS if inhalt in ("name", "bem") else MITTE, umbruch=True)
             x += b
         y0 = y
-        y += TKOPF
+        y += tk
         for r, z in enumerate(zeilen):
             if self.o.zebra and r % 2:
                 s.flaeche(RAND, y, BREITE, ZEILE, "#f2f2f2")
             x = x0
             for _, inhalt, b in self.spalten:
                 text, fett = self._wert(z, inhalt)
-                s.schrift(8.5 if inhalt != "bem" else 7.5, fett=fett)
+                s.schrift(8.5 if inhalt not in ("bem",) and not inhalt.startswith("e:") else 7.5, fett=fett)
                 if inhalt.startswith("f:"):
                     s.flaeche(x, y, b, ZEILE, "#e9eef5" if not (self.o.zebra and r % 2) else "#dfe6ef")
+                if inhalt.startswith("e:"):
+                    e = self.einzelwerte.get((inhalt[2:], z.mitglied.schueler.id))
+                    s.stift("#888888" if e and e.leise else "#000000")
                 s.text(x + 1, y, b - 2, ZEILE, text, LINKS if inhalt in ("name", "bem") else MITTE)
+                s.stift("#000000")
                 x += b
             y += ZEILE
         s.stift("#555555", 0.15)
@@ -204,7 +281,7 @@ class Notenuebersicht(Ausgabe):
             s.linie(x, y0, x, y)
         s.stift("#aaaaaa", 0.1)
         for i in range(1, len(zeilen) + 1):
-            s.linie(RAND, y0 + TKOPF + i * ZEILE, RAND + BREITE, y0 + TKOPF + i * ZEILE)
+            s.linie(RAND, y0 + tk + i * ZEILE, RAND + BREITE, y0 + tk + i * ZEILE)
         return y
 
     def _spiegel(self, s: Seite, y: float) -> None:

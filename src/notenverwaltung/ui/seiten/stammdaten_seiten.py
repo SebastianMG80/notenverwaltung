@@ -421,6 +421,14 @@ class LerngruppeSeite(Seite):
         self.sd: Stammdaten | None = None
         self.jahr: Schuljahr | None = None
         self.gruppe: Lerngruppe | None = None
+        self.klasse_text = QLabel("Klasse:")
+        self.klasse_wahl = QComboBox()
+        self.klasse_wahl.setToolTip("Kurs aus mehreren Klassen: nur die Schüler:innen einer Klasse zeigen – in "
+                                    "Klassenarbeiten, Mündlich, Schnellerfassung und Noten (auch Notenspiegel).")
+        self.klasse_wahl.currentIndexChanged.connect(self._klasse_gewaehlt)
+        self.kopf_knoepfe.addWidget(self.klasse_text)
+        self.kopf_knoepfe.addWidget(self.klasse_wahl)
+        self.kopf_knoepfe.addSpacing(12)
         self.knopf("Bearbeiten …", self._bearbeiten, self.kopf_knoepfe)
         self.knopf("Löschen", self._loeschen, self.kopf_knoepfe)
         self.reiter = QTabWidget()
@@ -461,13 +469,42 @@ class LerngruppeSeite(Seite):
         neu = self.gruppe is None or self.gruppe.id != gruppe.id
         self.gruppe = gruppe
         self.reiter.setTabVisible(self.reiter.indexOf(self.arbeiten), gruppe.schriftlich)
-        for i in range(self.reiter.count()):
-            w = self.reiter.widget(i)
-            if hasattr(w, "zeige") and self.reiter.isTabVisible(i):
-                w.zeige(sd, jahr, gruppe)
+        self._klassen_fuellen(neu)
+        self._reiter_zeigen()
         if neu:  # beim Wechsel der Lerngruppe den ersten sichtbaren Reiter zeigen
             erster = next(i for i in range(self.reiter.count()) if self.reiter.isTabVisible(i))
             self.reiter.setCurrentIndex(erster)
+
+    def _klassen_fuellen(self, neu: bool) -> None:
+        """Klassenfilter nur bei Kursen aus mehreren Klassen; beim Wechsel der Lerngruppe wieder „alle“."""
+        from notenverwaltung.ausgabe.klassen import klassen
+
+        bisher = None if neu else self.klasse_wahl.currentData()
+        liste = klassen(self.sd.mitglieder(self.gruppe.id))
+        self.klasse_wahl.blockSignals(True)
+        self.klasse_wahl.clear()
+        self.klasse_wahl.addItem("alle", None)
+        for k in liste:
+            self.klasse_wahl.addItem(k, k)
+        i = self.klasse_wahl.findData(bisher)
+        self.klasse_wahl.setCurrentIndex(i if i >= 0 else 0)
+        self.klasse_wahl.blockSignals(False)
+        sichtbar = len(liste) > 1
+        self.klasse_wahl.setVisible(sichtbar)
+        self.klasse_text.setVisible(sichtbar)
+
+    def _reiter_zeigen(self) -> None:
+        klasse = self.klasse_wahl.currentData() if self.klasse_wahl.count() > 2 else None
+        for i in range(self.reiter.count()):
+            w = self.reiter.widget(i)
+            if hasattr(w, "zeige") and self.reiter.isTabVisible(i):
+                if hasattr(type(w), "klasse"):
+                    w.klasse = klasse
+                w.zeige(self.sd, self.jahr, self.gruppe)
+
+    def _klasse_gewaehlt(self, *_) -> None:
+        if self.gruppe is not None:
+            self._reiter_zeigen()
 
     def aktuelle_person(self) -> int | None:
         reiter = self.reiter.currentWidget()

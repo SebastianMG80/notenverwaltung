@@ -41,6 +41,13 @@ BREITE_EINZEL = 72
 BREITE_ABSCHNITT = 84
 
 
+def _klassenteil(wahl: str | None) -> str:
+    """Zusatz für Dateinamen: „ 9a“ bzw. „ je Klasse“."""
+    from notenverwaltung.ausgabe.klassen import JE_KLASSE
+
+    return "" if wahl is None else " je Klasse" if wahl == JE_KLASSE else f" {wahl}"
+
+
 def _z(wert: float | None) -> str:
     return "" if wert is None else f"{wert:.2f}".replace(".", ",")
 
@@ -99,6 +106,7 @@ class GewichtungDialog(QDialog):
 
 class NotenTab(QWidget):
     geaendert = Signal()
+    klasse: str | None = None          # Klassenfilter der Lerngruppe (None = alle)
 
     def __init__(self) -> None:
         super().__init__()
@@ -230,7 +238,7 @@ class NotenTab(QWidget):
 
     def _fuellen(self) -> None:
         gw = self.zg.gewichtung(self.gruppe)
-        self.zeilen = self.zg.zeilen(self.gruppe.id)
+        self.zeilen = [z for z in self.zg.zeilen(self.gruppe.id) if self.klasse is None or z.mitglied.klasse == self.klasse]
         teile = [f"schriftlich {gw.anteil_schriftlich:g} % / mündlich {100 - gw.anteil_schriftlich:g} %"]
         if gw.zp10:
             teile.append("ZP10-Fach: Vornote aus dem ganzen Jahr, Endnote = 50 % Vornote + 50 % ZP10")
@@ -380,7 +388,9 @@ class NotenTab(QWidget):
         info(self, "Vorschläge übernommen", f"{n} Note(n) {art_text} festgesetzt. Du kannst jede einzeln ändern.")
 
     def drucken(self) -> None:
+        from notenverwaltung.ausgabe.klassen import klassen, nach_klassen
         from notenverwaltung.ausgabe.notenuebersicht import Notenuebersicht, UebersichtOptionen
+        from notenverwaltung.ui.klassenwahl import Klassenwahl
         from notenverwaltung.ui.vorschau_dialog import VorschauDialog
 
         optionen = QWidget()
@@ -393,7 +403,15 @@ class NotenTab(QWidget):
         form.addRow("Zeitraum:", zeitraum)
         haken = {}
         zeitraum.setCurrentIndex(zeitraum.findData(self.zeitraum.currentData()))
-        for k, text, an in (("quartale", "Quartalsnoten (Q1, Q3)", True), ("vorschlaege", "Vorschläge zeigen", True),
+        alle_klassen = klassen(self.sd.mitglieder(self.gruppe.id))
+        klasse = Klassenwahl(alle_klassen, self.klasse)
+        if klasse.noetig:
+            form.addRow("Klassen:", klasse)
+        else:
+            klasse.hide()
+        for k, text, an in (("einzelnoten", "Einzelnoten (jede Arbeit, jeder mündliche Zeitraum)",
+                             bool(self.ansicht.currentData())),
+                            ("quartale", "Quartalsnoten (Q1, Q3)", True), ("vorschlaege", "Vorschläge zeigen", True),
                             ("leere_ausblenden", "Leere Zeilen ausblenden", False),
                             ("zebra", "Zeilen abwechselnd tönen", True), ("notenspiegel", "Notenspiegel", True)):
             c = QCheckBox(text)
@@ -402,13 +420,16 @@ class NotenTab(QWidget):
             haken[k] = c
 
         def baue():
-            return Notenuebersicht(self.zg, self.gruppe.id, UebersichtOptionen(
-                halbjahr=zeitraum.currentData(), **{k: c.isChecked() for k, c in haken.items()}))
+            o = UebersichtOptionen(halbjahr=zeitraum.currentData(), **{k: c.isChecked() for k, c in haken.items()})
+            return nach_klassen(lambda kl: Notenuebersicht(self.zg, self.gruppe.id, o, kl), klasse.wert(),
+                                alle_klassen)
 
         d = VorschauDialog(f"Notenübersicht – {self.gruppe.bezeichnung}", baue, optionen, self.sd.v,
-                           f"Notenübersicht {self.gruppe.bezeichnung} {self.jahr.bezeichnung.replace('/', '-')}.pdf",
+                           lambda: f"Notenübersicht {self.gruppe.bezeichnung}{_klassenteil(klasse.wert())} "
+                                   f"{self.jahr.bezeichnung.replace('/', '-')}.pdf",
                            self)
         zeitraum.currentIndexChanged.connect(d.aktualisieren)
+        klasse.currentIndexChanged.connect(d.aktualisieren)
         for c in haken.values():
             c.toggled.connect(d.aktualisieren)
         d.aktualisieren()

@@ -57,9 +57,15 @@ def _bool(schluessel: str, standard: bool) -> bool:
 
 
 class DruckDialog(QDialog):
-    def __init__(self, ar: Arbeiten, arbeit: Arbeit, parent: QWidget | None = None) -> None:
+    def __init__(self, ar: Arbeiten, arbeit: Arbeit, parent: QWidget | None = None, klasse: str | None = None) -> None:
         super().__init__(parent)
         self.ar, self.arbeit = ar, arbeit
+        from notenverwaltung.ausgabe.klassen import klassen
+        from notenverwaltung.ui.klassenwahl import Klassenwahl
+
+        self.klassen = klassen(ar.sd.mitglieder(arbeit.lerngruppe_id))
+        self.klassenwahl = Klassenwahl(self.klassen, klasse)
+        self.klassenwahl.currentIndexChanged.connect(self._aktualisieren)
         self.setWindowTitle(f"Drucken – {arbeit.titel}")
         self.resize(1100, 760)
         self._seite = 0
@@ -230,6 +236,13 @@ class DruckDialog(QDialog):
         links.addWidget(self.art_abschnitte)
         links.addWidget(self.art_bogen)
         links.addWidget(self.art_analyse)
+        if self.klassenwahl.noetig:
+            kz = QHBoxLayout()
+            kz.addWidget(QLabel("Klassen:"))
+            kz.addWidget(self.klassenwahl, 1)
+            links.addLayout(kz)
+        else:
+            self.klassenwahl.hide()
         links.addWidget(self.box_liste)
         links.addWidget(self.box_abschnitte)
         links.addWidget(self.box_bogen)
@@ -261,22 +274,32 @@ class DruckDialog(QDialog):
 
     # ---- Ausgabe zusammenstellen ---------------------------------------------------------------
     def baue_ausgabe(self) -> Ausgabe:
-        if self.art_liste.isChecked():
-            o = ListenOptionen(**{k: c.isChecked() for k, c in self.opt.items()})
-            return Punkteliste(self.ar, self.arbeit, o)
+        from notenverwaltung.ausgabe.klassen import nach_klassen
+
         if self.art_analyse.isChecked():
             stark, schwach = schwellen()
             return Aufgabenanalyse(self.ar, self.arbeit, stark, schwach)
+        wahl = self.klassenwahl.wert()
+        if self.art_liste.isChecked():
+            o = ListenOptionen(**{k: c.isChecked() for k, c in self.opt.items()})
+            return nach_klassen(lambda kl: Punkteliste(self.ar, self.arbeit, o, kl), wahl, self.klassen)
         if self.art_bogen.isChecked():
-            return Rueckmeldebogen(self.ar, self.arbeit, nur_mit_note=self.bogen_nur_note.isChecked(),
-                                   erwartung=self.bogen_erwartung.isChecked(),
-                                   unterschrift=self.bogen_unterschrift.isChecked(),
-                                   beidseitig=self.bogen_beidseitig.isChecked())
+            return nach_klassen(lambda kl: Rueckmeldebogen(
+                self.ar, self.arbeit, nur_mit_note=self.bogen_nur_note.isChecked(),
+                erwartung=self.bogen_erwartung.isChecked(), unterschrift=self.bogen_unterschrift.isChecked(),
+                beidseitig=self.bogen_beidseitig.isChecked(), klasse=kl), wahl, self.klassen)
         art = self.format.currentData()
         fmt = {"3424": AVERY_3424, "3425": AVERY_3425}.get(art) or freies_format(self.frei_b.value(), self.frei_h.value())
-        a = Notenabschnitte(self.ar, self.arbeit, fmt, startplatz=self.startplatz.value() - 1,
-                            nur_mit_note=self.nur_mit_note.isChecked(), rahmen=self.rahmen.isChecked(),
-                            datum=self.datum.wert(), blattrand=self.blattrand.value())
+        erste = [True]
+
+        def abschnitte(kl):          # der Startplatz gilt nur für den ersten Bogen
+            a = Notenabschnitte(self.ar, self.arbeit, fmt, startplatz=self.startplatz.value() - 1 if erste[0] else 0,
+                                nur_mit_note=self.nur_mit_note.isChecked(), rahmen=self.rahmen.isChecked(),
+                                datum=self.datum.wert(), blattrand=self.blattrand.value(), klasse=kl)
+            erste[0] = False
+            return a
+
+        a = nach_klassen(abschnitte, wahl, self.klassen)
         a.versatz_x, a.versatz_y = self.versatz_x.value(), self.versatz_y.value()
         return a
 
@@ -297,6 +320,7 @@ class DruckDialog(QDialog):
         self.box_liste.setVisible(liste)
         self.box_abschnitte.setVisible(self.art_abschnitte.isChecked())
         self.box_bogen.setVisible(self.art_bogen.isChecked())
+        self.klassenwahl.setEnabled(not self.art_analyse.isChecked())
         frei = self.format.currentData() == "frei"
         self.frei_b.setEnabled(frei)
         self.frei_h.setEnabled(frei)
@@ -363,7 +387,11 @@ class DruckDialog(QDialog):
         art = ("Punkteliste" if self.art_liste.isChecked() else
                "Rückmeldebögen" if self.art_bogen.isChecked() else
                "Aufgabenanalyse" if self.art_analyse.isChecked() else "Notenabschnitte")
-        roh = f"{art} {g.bezeichnung} {self.arbeit.titel}"
+        from notenverwaltung.ausgabe.klassen import JE_KLASSE
+
+        wahl = None if self.art_analyse.isChecked() else self.klassenwahl.wert()
+        zusatz = "" if wahl is None else " je Klasse" if wahl == JE_KLASSE else f" {wahl}"
+        roh = f"{art} {g.bezeichnung}{zusatz} {self.arbeit.titel}"
         return "".join(z if z not in '\\/:*?"<>|' else "_" for z in roh) + ".pdf"
 
     def als_pdf(self) -> None:

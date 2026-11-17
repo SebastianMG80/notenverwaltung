@@ -52,6 +52,7 @@ class MuendlichModell(QAbstractTableModel):
         self.mitglieder: list[Mitglied] = []
         self.noten: dict = {}
         self.alle_zeigen = False
+        self.klasse: str | None = None          # Klassenfilter der Lerngruppe (None = alle)
         self.st = Stunden(mu.v)
         self.beobachtungen: dict = {}
 
@@ -65,7 +66,7 @@ class MuendlichModell(QAbstractTableModel):
         self.beginResetModel()
         self.jahr, self.gruppe = jahr, gruppe
         self.zeitraeume = self.mu.zeitraeume(gruppe.id)
-        alle = self.mu.sd.mitglieder(gruppe.id)
+        alle = [m for m in self.mu.sd.mitglieder(gruppe.id) if self.klasse is None or m.klasse == self.klasse]
         self.mitglieder = [m for m in alle if self.alle_zeigen or any(z.erfasst(m) for z in self.zeitraeume)
                            and (m.ende is None or m.ende >= self.jahr.beginn)]
         self.noten = self.mu.noten(gruppe.id)
@@ -306,6 +307,7 @@ class ZeitraeumeDialog(QDialog):
 
 class MuendlichTab(QWidget):
     geaendert = Signal()
+    klasse: str | None = None          # Klassenfilter der Lerngruppe (None = alle)
 
     def __init__(self) -> None:
         super().__init__()
@@ -363,6 +365,7 @@ class MuendlichTab(QWidget):
                    else "Eingabe: 2, 2+, 2- oder als Zahl (1,7 → 2+)")
         self.hilfe.setText(f"{eingabe}. Graue Felder: in diesem Zeitraum nicht in der Gruppe. Rechtsklick: Bemerkung. "
                            "(2-) in einem leeren Feld: Vorschlag aus der Schnellerfassung.")
+        self.modell.klasse = self.klasse
         self.modell.lade(jahr, gruppe)
         k = self.raster.horizontalHeader()
         k.setMinimumHeight(44)
@@ -389,7 +392,9 @@ class MuendlichTab(QWidget):
     def drucken(self) -> None:
         from PySide6.QtWidgets import QFormLayout
 
+        from notenverwaltung.ausgabe.klassen import JE_KLASSE, klassen, nach_klassen
         from notenverwaltung.ausgabe.muendliche_liste import MuendlicheListe, MuendlichOptionen
+        from notenverwaltung.ui.klassenwahl import Klassenwahl
         from notenverwaltung.ui.vorschau_dialog import VorschauDialog
 
         optionen = QWidget()
@@ -400,6 +405,12 @@ class MuendlichTab(QWidget):
         zeitraum.addItem("1. Halbjahr", 1)
         zeitraum.addItem("2. Halbjahr", 2)
         form.addRow("Zeitraum:", zeitraum)
+        alle_klassen = klassen(self.sd.mitglieder(self.gruppe.id))
+        klasse = Klassenwahl(alle_klassen, self.klasse)
+        if klasse.noetig:
+            form.addRow("Klassen:", klasse)
+        else:
+            klasse.hide()
         haken = {}
         for k, text, an in (("leerliste", "Ohne Noten (Liste zum Eintragen)", False),
                             ("tendenzen", "Tendenzen zeigen (2+ statt 2)", True),
@@ -419,13 +430,19 @@ class MuendlichTab(QWidget):
                 haken[k].setEnabled(not leer)
 
         def baue():
-            return MuendlicheListe(self.mu, self.gruppe.id, MuendlichOptionen(
-                halbjahr=zeitraum.currentData(), **{k: c.isChecked() for k, c in haken.items()}))
+            o = MuendlichOptionen(halbjahr=zeitraum.currentData(), **{k: c.isChecked() for k, c in haken.items()})
+            return nach_klassen(lambda kl: MuendlicheListe(self.mu, self.gruppe.id, o, kl), klasse.wert(),
+                                alle_klassen)
 
-        d = VorschauDialog(f"Mündliche Noten – {self.gruppe.bezeichnung}", baue, optionen, self.sd.v,
-                           f"Mündliche Noten {self.gruppe.bezeichnung} {self.jahr.bezeichnung.replace('/', '-')}.pdf",
+        def dateiname():
+            w = klasse.wert()
+            zusatz = "" if w is None else " je Klasse" if w == JE_KLASSE else f" {w}"
+            return f"Mündliche Noten {self.gruppe.bezeichnung}{zusatz} {self.jahr.bezeichnung.replace('/', '-')}.pdf"
+
+        d = VorschauDialog(f"Mündliche Noten – {self.gruppe.bezeichnung}", baue, optionen, self.sd.v, dateiname,
                            self)
         zeitraum.currentIndexChanged.connect(d.aktualisieren)
+        klasse.currentIndexChanged.connect(d.aktualisieren)
         haken["leerliste"].toggled.connect(sperren)
         for c in haken.values():
             c.toggled.connect(d.aktualisieren)
