@@ -14,7 +14,7 @@ from notenverwaltung.modell.arbeiten import STATUS, Arbeiten
 from notenverwaltung.modell.muendlich import Muendlich
 from notenverwaltung.modell.noten import Note
 from notenverwaltung.modell.stammdaten import Lerngruppe, Schueler, Schuljahr, Stammdaten
-from notenverwaltung.modell.stunden import SYMBOLE, Stunden
+from notenverwaltung.modell.stunden import SYMBOLE, Stunden, schnitt_aus
 from notenverwaltung.modell.zeugnis import ARTEN, Zeugnis
 
 ART_NAMEN = {"q1": "Q1", "hj1": "1. Hj.", "q3": "Q3", "hj2": "2. Hj.", "vornote": "Vornote", "zp10": "ZP10"}
@@ -44,10 +44,13 @@ class BeobachtungZeile:
     zeitraum: str
     schnitt: float
     verteilung: dict[int, int]
-    notizen: list[tuple[date, str, str]]          # (Tag, Symbol, Notiz)
+    notizen: list[tuple[date, str, str]]          # (Tag, Symbol – ggf. mit Text der Spalte –, Notiz)
+    noten: tuple[str, ...] = ()                   # Einträge aus Notenspalten
 
     def text(self) -> str:
         teile = ", ".join(f"{SYMBOLE[w]} {n}×" for w, n in sorted(self.verteilung.items()) if n)
+        if self.noten:
+            teile = "; ".join(x for x in (teile, "Noten " + ", ".join(self.noten)) if x)
         return f"Ø {self.schnitt:.1f}".replace(".", ",") + f" ({teile})"
 
 
@@ -105,14 +108,16 @@ def personenbogen(v: sqlite3.Connection, schueler_id: int) -> Personenbogen:
                 if (z.id, schueler_id) in noten:
                     note, bem = noten[(z.id, schueler_id)]
                     gb.muendlich.append(MuendlichZeile(z.bezeichnung, note, bem or ""))
-            eintraege = {d: b for (sid, d), b in st.eintraege(g.id).items() if sid == schueler_id}
+            eintraege = [b for (sid, _), b in st.eintraege(g.id).items() if sid == schueler_id]
             for z in zeitraeume:
-                im = sorted((d, b) for d, b in eintraege.items() if z.beginn <= d <= z.ende)
+                im = sorted((b for b in eintraege if z.beginn <= b.datum <= z.ende),
+                            key=lambda b: (b.datum, b.spalte_id))
                 if im:
-                    werte = [b.wert for _, b in im]
+                    sch = schnitt_aus(im)
                     gb.beobachtungen.append(BeobachtungZeile(
-                        z.bezeichnung, sum(werte) / len(werte), {w: werte.count(w) for w in SYMBOLE},
-                        [(d, b.symbol, b.notiz) for d, b in im if b.notiz]))
+                        z.bezeichnung, sch.wert, sch.verteilung,
+                        [(b.datum, (f"{b.bezeichnung} " if b.bezeichnung else "") + b.symbol, b.notiz)
+                         for b in im if b.notiz], sch.noten))
             jb.gruppen.append(gb)
         jahre.append(jb)
     return Personenbogen(s, jahre)

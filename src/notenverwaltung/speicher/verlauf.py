@@ -37,6 +37,8 @@ BEZEICHNUNG = {
     "muendlich": "mündliche Note",
     "teilnahme": "Note / Vermerk",
     "punkte": "Punkte",
+    "beobachtung": "Schnellerfassung",
+    "erfassung": "Spalte der Schnellerfassung",
     "meta": "Einstellungen",
 }
 

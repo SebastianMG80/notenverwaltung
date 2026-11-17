@@ -54,24 +54,24 @@ def test_speichern_schnitt_und_rueckgaengig(welt):
     st.setze(g.id, ids[0], D3, 4)
     st.setze(g.id, ids[1], D1, 3)
     st.setze(g.id, ids[0], D1, 2)                                # ändern: Notiz bleibt
-    e = st.eintraege(g.id)
-    assert e[(ids[0], D1)].wert == 2 and e[(ids[0], D1)].notiz == "Referat" and e[(ids[0], D1)].symbol == "+"
+    e = st.am_tag(g.id, D1)
+    assert e[ids[0]].wert == 2 and e[ids[0]].notiz == "Referat" and e[ids[0]].symbol == "+"
     assert st.daten(g.id) == [D1, D2, D3]
     s = st.schnitt(g.id, ids[0], D1, D3)
     assert s.anzahl == 3 and round(s.wert, 3) == 2.667 and s.verteilung[2] == 2
     assert s.text() == "Ø 2,7 aus 3 Stunden (+ 2×, – 1×)"
     assert st.schnitt(g.id, ids[0], D2, D2).anzahl == 1
     st.setze_notiz(g.id, ids[0], D2, "  ruhig  ")
-    assert st.eintraege(g.id)[(ids[0], D2)].notiz == "ruhig"
+    assert st.am_tag(g.id, D2)[ids[0]].notiz == "ruhig"
     with pytest.raises(StundenFehler):
         st.setze_notiz(g.id, ids[2], D2, "x")
     with pytest.raises(StundenFehler):
         st.setze(g.id, ids[0], D2, 7)
     db.verlauf.abschliessen()
     st.setze(g.id, ids[0], D3, None)
-    assert (ids[0], D3) not in st.eintraege(g.id)
+    assert ids[0] not in st.am_tag(g.id, D3)
     db.verlauf.rueckgaengig()
-    assert st.eintraege(g.id)[(ids[0], D3)].wert == 4
+    assert st.am_tag(g.id, D3)[ids[0]].wert == 4
     sd.loesche_lerngruppe(g.id)                                     # Kaskade
     assert db.verbindung.execute("SELECT COUNT(*) FROM beobachtung").fetchone()[0] == 0
 
@@ -182,3 +182,138 @@ def test_reiter_in_der_lerngruppe(app, welt):
     s.zeige(sd, jahr, g)
     assert s.reiter.tabText(s.reiter.indexOf(s.stunden)) == "Schnellerfassung"
     assert s.reiter.isTabVisible(s.reiter.indexOf(s.stunden))
+
+
+# ---- Spalten mit Text, Gewicht und Art (Format 12) ------------------------------------------------
+
+def test_spalten_text_gewicht_und_noten(welt):
+    from notenverwaltung.modell.stunden import rechenwert, schnitt_aus
+
+    db, sd, jahr, g, ids = welt
+    st = Stunden(db.verbindung)
+    a1 = st.lege_spalte_an(g.id, D1, "  a1 ", 2)
+    a2 = st.lege_spalte_an(g.id, D1, "a2", art="note")                   # zweite Spalte am selben Tag
+    stunde = st.tagesspalte(g.id, D2, anlegen=True)
+    assert a1.bezeichnung == "a1" and a1.kopf == "a1 ×2\nDi 01.09." and a2.kopf == "a2\nDi 01.09."
+    assert stunde.kopf == "Di\n08.09." and [s.id for s in st.spalten(g.id)] == [a1.id, a2.id, stunde.id]
+    st.trage_ein(a1.id, ids[0], 1)                                       # ++ mit Gewicht 2
+    st.trage_ein(a2.id, ids[0], st.eingabe(a2, "4-", SEK1))              # Note 4- = 4,3
+    st.trage_ein(stunde.id, ids[0], 3)
+    s = st.schnitt(g.id, ids[0], D1, D3)
+    assert round(s.wert, 3) == round((2 * 1 + 4.3 + 3) / 4, 3) and s.anzahl == 3 and s.gewichtet
+    assert s.noten == ("4-",) and s.text() == "Ø 2,3 aus 3 Einträgen, gewichtet (++ 1×, o 1×; Noten 4-)"
+    assert vorschlag(s, SEK1).kurz == "2-"
+    # falsche Werte je Art
+    with pytest.raises(StundenFehler):
+        st.trage_ein(a1.id, ids[1], Note.aus_kurz("2"))
+    with pytest.raises(StundenFehler):
+        st.trage_ein(a2.id, ids[1], 2)
+    with pytest.raises(StundenFehler):
+        st.eingabe(a2, "7", SEK1)
+    with pytest.raises(StundenFehler):
+        st.lege_spalte_an(g.id, D1, "x" * 21)
+    with pytest.raises(StundenFehler):
+        st.lege_spalte_an(g.id, D1, gewicht=0)
+    # Art nur bei leerer Spalte änderbar, Datum wandert mit den Einträgen
+    with pytest.raises(StundenFehler):
+        st.aendere_spalte(a1.id, D1, "a1", 2, "note")
+    neu = st.aendere_spalte(a1.id, D3, "A1", 1.5, "symbol")
+    assert neu.datum == D3 and st.eintraege(g.id)[(ids[0], a1.id)].datum == D3
+    assert db.verbindung.execute("SELECT datum FROM beobachtung WHERE erfassung_id = ?",
+                                 (a1.id,)).fetchone()[0] == D3.isoformat()
+    # Sek II: Punkte, Rechenwert (17 − p) / 3
+    assert rechenwert(SEK2.eingabe("11")) == 2.0 and rechenwert(SEK2.eingabe("15")) == pytest.approx(2 / 3)
+    # Löschen samt Einträgen, Rückgängig holt beides zurück
+    db.verlauf.abschliessen()
+    st.loesche_spalte(a2.id)
+    assert (ids[0], a2.id) not in st.eintraege(g.id)
+    db.verlauf.rueckgaengig()
+    assert st.eintraege(g.id)[(ids[0], a2.id)].note.kurz == "4-"
+    assert schnitt_aus([]).wert is None
+
+
+def test_sek2_notenspalte_rechnet_in_punkten(tmp_path):
+    db, _ = Datenbank.neu(tmp_path / "s2", "Testpasswort1", KdfParameter(1, 1, 1024))
+    try:
+        sd = Stammdaten(db.verbindung)
+        jahr = sd.lege_schuljahr_an("2026/27", date(2026, 8, 1), date(2027, 2, 1), date(2027, 7, 31))
+        g = sd.lege_lerngruppe_an(Lerngruppe(0, jahr.id, "TC Q1", "Technik", "kurs", 12, "TC",
+                                             notensystem="sek2", kursart="GK"))
+        sid = sd.lege_schueler_an(jahr.id, "Adler", "A", "Q1").id
+        sd.fuege_hinzu(g.id, [sid])
+        st = Stunden(db.verbindung)
+        sp = st.lege_spalte_an(g.id, D1, "a1", art="note")
+        with pytest.raises(StundenFehler):
+            st.trage_ein(sp.id, sid, Note.aus_kurz("2"))
+        st.trage_ein(sp.id, sid, st.eingabe(sp, "11", SEK2))
+        st.setze(g.id, sid, D2, 1)                                       # ++ → 14 P.
+        s = st.schnitt(g.id, sid, D1, D3)
+        assert s.wert == 1.5 and vorschlag(s, SEK2).punkte == 13             # (11 + 14) / 2 = 12,5 → 13
+    finally:
+        db.schliessen(speichern=False)
+
+
+def test_alte_stunden_werden_spalten(tmp_path):
+    quelle = Path(__file__).parent / "daten" / "version_0_9_0.nvdb"
+    ziel = tmp_path / quelle.name
+    shutil.copy2(quelle, ziel)
+    db = Datenbank.oeffnen(ziel, "passwort", "Versionsprüfung 2026 – Ärger vermeiden")
+    try:
+        v = db.verbindung
+        tage = v.execute("SELECT COUNT(DISTINCT lerngruppe_id || datum) FROM beobachtung").fetchone()[0]
+        assert tage > 0 and v.execute("SELECT COUNT(*) FROM erfassung").fetchone()[0] == tage
+        assert v.execute("SELECT COUNT(*) FROM erfassung WHERE bezeichnung = '' AND gewicht = 1 "
+                         "AND art = 'symbol'").fetchone()[0] == tage
+        assert v.execute("SELECT COUNT(*) FROM beobachtung b JOIN erfassung e ON e.id = b.erfassung_id "
+                         "WHERE e.datum <> b.datum OR e.lerngruppe_id <> b.lerngruppe_id").fetchone()[0] == 0
+    finally:
+        db.schliessen(speichern=False)
+
+
+def test_reiter_spalte_mit_text_und_noten(app, welt, monkeypatch):
+    from test_ui_arbeiten import tippe
+
+    from notenverwaltung.ui.seiten import stunden_tab
+    from notenverwaltung.ui.seiten.stunden_tab import FEST, SpaltenDialog
+
+    db, sd, jahr, g, ids = welt
+    t = _tab(welt)
+    m = t.modell
+    t.zeitraum.setCurrentIndex(0)
+    t.datum.setze(D1)
+    ausgefuehrt = []
+
+    def ausfuehren(d):
+        ausgefuehrt.append(d)
+        d.text.setText("a1")
+        d.art.setCurrentIndex(d.art.findData("note"))
+        d.gewicht.setValue(2)
+        d._ok()
+        return True
+
+    monkeypatch.setattr(SpaltenDialog, "exec", ausfuehren)
+    t.spalte_hinzufuegen()
+    assert m.headerData(FEST, Qt.Orientation.Horizontal) == "a1 ×2\nDi 01.09."
+    assert t.raster.currentIndex().column() == FEST
+    tippe(t.raster, "2-")
+    tippe(t.raster, "++")
+    assert "keine Note" in t.meldung.text()
+    assert m.data(m.index(0, FEST)) == "2-" and m.data(m.index(1, FEST)) == ""
+    t.stunde_hinzufuegen()                                           # gleicher Tag: zweite Spalte (Stunde)
+    assert len(m.spalten) == 2 and m.headerData(FEST + 1, Qt.Orientation.Horizontal) == "Di\n01.09."
+    t.raster.setCurrentIndex(m.index(0, FEST + 1))
+    tippe(t.raster, "o")
+    assert m.data(m.index(0, 3)) == "2,5 → 3+"                       # (2 × 2,3 + 3) / 3 ≈ 2,53
+    # Überschrift ändern: Gewicht 1 → (2,3 + 3) / 2 = 2,65 → 3+
+    def aendern(d):
+        d.gewicht.setValue(1)
+        assert not d.art.isEnabled()                                 # Spalte hat Einträge
+        d._ok()
+        return True
+    monkeypatch.setattr(SpaltenDialog, "exec", aendern)
+    t.spalte_bearbeiten(FEST)
+    assert m.data(m.index(0, 3)) == "2,6 → 3+" and m.headerData(FEST, Qt.Orientation.Horizontal) == "a1\nDi 01.09."
+    # Spalte löschen (mit Rückfrage)
+    monkeypatch.setattr(stunden_tab, "frage", lambda *a, **k: True)
+    t.spalte_loeschen(FEST)
+    assert len(m.spalten) == 1 and m.data(m.index(0, 3)) == "3,0 → 3"

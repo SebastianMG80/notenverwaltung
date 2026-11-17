@@ -157,7 +157,7 @@ def test_reiter_tische_personen_bewerten(app, welt, monkeypatch):
     assert angetippt == [(0, 0)]
     sid0 = t.sp.plaetze(t.plan.id)[(0, 0)]
     t.bewerte(sid0, 1)
-    assert Stunden(db.verbindung).eintraege(g.id)[(sid0, date(2026, 9, 3))].wert == 1
+    assert Stunden(db.verbindung).am_tag(g.id, date(2026, 9, 3))[sid0].wert == 1
     assert f.bewertung == {sid0: 1}
     t.zeige(sd, jahr, g)                                              # Neuladen: Tag bleibt
     assert t.datum.wert() == date(2026, 9, 3)

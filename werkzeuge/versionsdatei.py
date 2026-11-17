@@ -213,6 +213,16 @@ def erzeuge(ziel: Path) -> None:
         gruppen = sp.lege_an(ek.id, "Gruppenarbeit", spalten=8, zeilen=6, vorlage="gruppen")
         sp.verteile(gruppen.id, ek_mitglieder, "zufall", __import__("random").Random(7))
 
+    # --- ab 1.3: Schnellerfassung in Spalten mit Text, Gewicht und Noten (Aufgaben wie „a1“)
+    if Stunden is not None and hasattr(Stunden, "lege_spalte_an"):
+        a1 = st.lege_spalte_an(ek.id, date(2026, 9, 17), "a1", 2, "note")
+        ref = st.lege_spalte_an(ek.id, date(2026, 9, 17), "Referat", 1.5)
+        for i, m in enumerate(ek_mitglieder[:5]):
+            st.trage_ein(a1.id, m.schueler.id, n(("1-", "2", "3+", "4", "6")[i]),
+                         "Stromkreis sauber verdrahtet" if i == 0 else None)
+            if i % 2 == 0:
+                st.trage_ein(ref.id, m.schueler.id, 1 + i % 5)
+
     db.setze_meta("versionsdatei", __version__)
     db.schliessen()
     ziel.with_suffix(".json").write_text(json.dumps(inhalt(pfad), ensure_ascii=False, indent=1, sort_keys=True),
@@ -245,6 +255,15 @@ def _sicht(v) -> dict:
             gruppe["muendlich"] = sorted([z.bezeichnung, str(z.beginn), str(z.ende)] for z in mu.zeitraeume(g.id, False))
             gruppe["muendlich_noten"] = sorted([zid, sid, note.kurz, bem] for (zid, sid), (note, bem)
                                                in mu.noten(g.id).items())
+            try:
+                from notenverwaltung.modell.stunden import Stunden as _St
+            except ImportError:
+                _St = None
+            if _St is not None and hasattr(_St, "lege_spalte_an"):     # ab 1.3: Vorschlag aus der Schnellerfassung
+                st = _St(v)
+                gruppe["schnellerfassung"] = {
+                    name(m): st.schnitt(g.id, m.schueler.id, jahr.beginn, jahr.ende).text()
+                    for m in sd.mitglieder(g.id)}
             gruppe["zeugnis"] = [
                 [name(z.mitglied), {k: (round(x.wert, 6) if x.wert is not None else None)
                                     for k, x in sorted(z.vorschlag.items())},

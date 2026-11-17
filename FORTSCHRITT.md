@@ -41,6 +41,15 @@ Runde 3 (15.11.2026, Plan in PLAN.md; Sebastian: alle Etappen am Stück, letzte 
 - [x] 25 Sitzplan → Version 0.9.0 (15.11.2026) – Schema 11: Tabellen sitzplan, sitzplatz
 - [x] 26 Schüler:innen-Bogen → Version 1.0.0 (15.11.2026)
 
+Runde 4 (17.11.2026, Wünsche nach dem Praxiseinsatz; **Upload-Pause bis 01.12.2026: nur lokal committen/taggen, nicht pushen**):
+Sebastians Antworten: Klassentrennung für Ausdrucke + Filter am Bildschirm; Notenspiegel auf Klassenseiten nur
+aus der Klasse; Schnellerfassung je Spalte wählbar (++ … –– oder echte Noten); Arbeitenübersicht Zeitraum wählbar.
+- [x] 27 Schnellerfassung: Spalten mit Datum, Text (z. B. „a1“), Gewicht, Art (++/–– oder Note) – Schema 12 (17.11.2026)
+- [ ] 28 Notenübersicht als PDF mit Einzelnoten
+- [ ] 29 Arbeitenübersicht (A4 hoch): eine Spalte je Arbeit, darunter Notenspiegel, Anzahl/Anteil unter 4-
+- [ ] 30 Kurse nach Klassen: Klassenfilter am Bildschirm, Ausdrucke „nur Klasse …“ / „je Klasse eigene Seiten“
+- [ ] 31 Handbuch, Versionsdatei 1.3.0, Version 1.3.0 (lokal)
+
 ## Prüfung auf Bugs und Sicherheit (15.11.2026)
 Bericht: `pruefung/BERICHT.md`, Stand der Prüfung: `pruefung/FORTSCHRITT.md`. Zwei schwere Lücken (Sperre per
 Dateitausch umgehbar, Klartext im Temp-Ordner) und weitere Funde sind behoben, Tests in `tests/test_pruefung.py`.
@@ -138,6 +147,7 @@ Bestätigt (15.11.2026, Runde 3): Schnellerfassung ++ = 1 … –– = 5 als Vor
 | KI-Paket | Programm bleibt offline: Prompt-Vorlage (ohne Schülerdaten) zum Kopieren, Antwort als JSON (Format `notenverwaltung-arbeit-1`) wird eingefügt – auch mit Text/Code-Zaun drumherum; neue Arbeit oder Übernahme in vorhandene (Aufgaben der Reihe nach weiterverwendet, Punkte bleiben); Musterlösung als Feld der Arbeit (Migration 6) |
 | Darstellung | Ansicht: dunkel/hell, Schrift wählen, größer/kleiner (Strg+Plus/Minus), Standard; Druckschrift im Druckdialog; Kopfzeile „Schule · Lehrkraft“ aus Datei → Angaben für Ausdrucke (in der Datenbank) |
 | Notenübersicht | Reiter „Noten“ → Drucken / PDF: A4 quer, Zeitraum 1./2. Halbjahr oder ganzes Jahr, Vorschläge abschaltbar, Notenspiegel der festgesetzten Noten je Halbjahr (2. Hj. = Jahresnote); allgemeiner `VorschauDialog` für weitere Listen |
+| Schnellerfassung-Spalten (Format 12) | Tabelle `erfassung` (Datum, Text ≤ 20 Zeichen, Gewicht 0,5–10, Art symbol/note); `beobachtung` bekommt `erfassung_id` + `note`, behält `lerngruppe_id`/`datum` als Kopie (alte Versionsdateien bleiben vergleichbar); jede alte Stunde = Spalte ohne Text. „Stunde hinzufügen“ = erste Spalte ohne Text mit ++/–– an dem Tag (Sitzplan nutzt dieselbe). Ø gewichtet auf der Symbolskala 1–5: Note = Rechenwert, Punkte → (17 − p)/3 – dadurch bleiben alte Vorschläge exakt gleich. Art nur bei leerer Spalte änderbar; Datum ändern verschiebt die Einträge mit |
 | Repo | eigenes privates Repo `SebastianMG80/notenverwaltung`; im Repo `lernspiele-it` per `.gitignore` ausgeschlossen |
 
 ## Fallstricke

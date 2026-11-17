@@ -226,6 +226,39 @@ MIGRATIONEN: list[str] = [
         PRIMARY KEY (sitzplan_id, x, y)
     );
     """,
+    # 12 (Version 1.3): Schnellerfassung in Spalten – Datum, kurzer Text („a1“), Gewicht, Art (++/–– oder Note).
+    # Mehrere Spalten am selben Tag sind möglich. Jede bisherige Stunde wird eine Spalte ohne Text.
+    # lerngruppe_id und datum bleiben in `beobachtung` (Kopie der Spalte), damit ältere Auswertungen gleich bleiben.
+    """
+    CREATE TABLE erfassung (
+        id              INTEGER PRIMARY KEY,
+        lerngruppe_id   INTEGER NOT NULL REFERENCES lerngruppe(id) ON DELETE CASCADE,
+        datum           TEXT NOT NULL,
+        bezeichnung     TEXT NOT NULL DEFAULT '',
+        gewicht         REAL NOT NULL DEFAULT 1 CHECK (gewicht > 0 AND gewicht <= 10),
+        art             TEXT NOT NULL DEFAULT 'symbol' CHECK (art IN ('symbol', 'note'))
+    );
+    INSERT INTO erfassung (lerngruppe_id, datum)
+        SELECT DISTINCT lerngruppe_id, datum FROM beobachtung ORDER BY lerngruppe_id, datum;
+    CREATE TABLE beobachtung_neu (
+        lerngruppe_id   INTEGER NOT NULL REFERENCES lerngruppe(id) ON DELETE CASCADE,
+        schueler_id     INTEGER NOT NULL REFERENCES schueler(id) ON DELETE CASCADE,
+        datum           TEXT NOT NULL,                     -- Kopie aus der Spalte
+        wert            INTEGER CHECK (wert BETWEEN 1 AND 5),   -- Art „symbol“: ++ = 1 … –– = 5
+        notiz           TEXT NOT NULL DEFAULT '',
+        erfassung_id    INTEGER NOT NULL REFERENCES erfassung(id) ON DELETE CASCADE,
+        note            TEXT,                              -- Art „note“: „2-“ bzw. „11P“
+        CHECK ((wert IS NULL) <> (note IS NULL)),
+        PRIMARY KEY (erfassung_id, schueler_id)
+    );
+    INSERT INTO beobachtung_neu (lerngruppe_id, schueler_id, datum, wert, notiz, erfassung_id)
+        SELECT b.lerngruppe_id, b.schueler_id, b.datum, b.wert, b.notiz, e.id
+        FROM beobachtung b JOIN erfassung e ON e.lerngruppe_id = b.lerngruppe_id AND e.datum = b.datum;
+    DROP TABLE beobachtung;
+    ALTER TABLE beobachtung_neu RENAME TO beobachtung;
+    CREATE INDEX beobachtung_gruppe ON beobachtung (lerngruppe_id);
+    CREATE INDEX erfassung_gruppe ON erfassung (lerngruppe_id, datum);
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONEN)

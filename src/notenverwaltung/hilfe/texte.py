@@ -215,8 +215,8 @@ einmal: Volladdierer.“ Das ist nur ein Vorschlag zum Weiterschreiben.</p>
 Anteil der Höchstpunkte), wie viele die volle Punktzahl und wie viele 0 Punkte haben. Niedrige Quoten sind rot.
 Im Druckdialog gibt es sie als eigenen Ausdruck – ohne Namen, z. B. für die Fachkonferenz.</p>
 """),
-    Thema("schnellerfassung", "Schnellerfassung je Stunde", """
-<h2>Schnellerfassung je Stunde</h2>
+    Thema("schnellerfassung", "Schnellerfassung", """
+<h2>Schnellerfassung</h2>
 <p>Im Reiter <b>Schnellerfassung</b> notierst du nebenbei, wie jemand in einer Stunde mitgearbeitet hat – so oft
 oder selten du willst:</p>
 <table cellpadding="3">
@@ -226,8 +226,14 @@ oder selten du willst:</p>
 <ul>
 <li>Datum wählen, <b>Stunde hinzufügen</b>, dann tippen: <b>++ + o - --</b> oder <b>1</b> bis <b>5</b>. Enter springt
 nach unten. Entf löscht, Rechtsklick: Auswahl per Maus und eine Notiz (✎).</li>
-<li>Oben wählst du den mündlichen <b>Zeitraum</b>; die Spalte <b>Ø</b> zeigt den Durchschnitt und die Note, die
-daraus folgt (z. B. „2,4 → 2-“). In der Oberstufe wird umgerechnet: Punkte = 17 − 3 × Ø (++ = 14, o = 8, –– = 2).</li>
+<li><b>Spalte mit Text …</b> legt eine Spalte mit kurzem Text an, z. B. „a1“ für die erste Aufgabe, dazu ein
+<b>Gewicht</b> (2 = zählt doppelt) und die Art: <b>++ bis ––</b> oder echte <b>Noten</b> (1–6 mit Tendenz, in der
+Oberstufe Punkte). Am selben Tag gehen beliebig viele Spalten. Doppelklick auf die Überschrift ändert Text, Datum
+und Gewicht; Rechtsklick auf die Überschrift löscht die Spalte.</li>
+<li>Oben wählst du den mündlichen <b>Zeitraum</b>; die Spalte <b>Ø</b> zeigt den gewichteten Durchschnitt und die
+Note, die daraus folgt (z. B. „2,4 → 2-“). Noten und Symbole zählen zusammen: ++ = 1, + = 2, o = 3, – = 4, –– = 5,
+eine 2- zählt 2,3. In der Oberstufe wird umgerechnet: Punkte = 17 − 3 × Ø (++ = 14, o = 8, –– = 2), eingetragene
+Punkte zählen genau mit ihrem Wert.</li>
 <li>Der Durchschnitt ist nur ein <b>Vorschlag</b>: Im Reiter <a href="#muendlich">Mündlich</a> steht er grau in
 Klammern in leeren Feldern; Rechtsklick → übernehmen. Oder hier „Ø als mündliche Note übernehmen …“ für alle
 ohne Note. Vorhandene Noten bleiben immer unverändert.</li>
@@ -527,7 +533,7 @@ JE_KLASSE: dict[str, str] = {
     "RueckmeldungDialog": "rueckmeldungen", "TextbausteineDialog": "rueckmeldungen",
     "EinstellungenDialog": "einstellungen", "SchluesselDialog": "schluessel",
     "DruckDialog": "drucken",
-    "MuendlichTab": "muendlich", "ZeitraeumeDialog": "muendlich", "StundenTab": "schnellerfassung",
+    "MuendlichTab": "muendlich", "ZeitraeumeDialog": "muendlich", "StundenTab": "schnellerfassung", "SpaltenDialog": "schnellerfassung",
     "SitzplanTab": "sitzplan",
     "NotenTab": "noten", "GewichtungDialog": "noten",
     "ImportAssistent": "import", "JahreswechselAssistent": "jahreswechsel", "KiDialog": "ki",

@@ -411,7 +411,7 @@ class SitzplanTab(QWidget):
         mitglieder = self.aktive_mitglieder()
         namen = {m.schueler.id: m for m in mitglieder}
         tag = self.datum.wert()
-        bewertung = {sid: b.wert for (sid, d), b in self.st.eintraege(self.gruppe.id).items() if d == tag}
+        bewertung = {sid: b.wert for sid, b in self.st.am_tag(self.gruppe.id, tag).items()}
         self.feld.setze_daten(self.plan, plaetze, namen, bewertung)
         sitzend = {sid for sid in plaetze.values() if sid}
         self.liste.clear()
