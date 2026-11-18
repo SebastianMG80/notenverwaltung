@@ -48,7 +48,7 @@ aus der Klasse; Schnellerfassung je Spalte wählbar (++ … –– oder echte No
 - [x] 28 Notenübersicht als PDF mit Einzelnoten (17.11.2026)
 - [x] 29 Arbeitenübersicht (A4 hoch): eine Spalte je Arbeit, darunter Notenspiegel, Anzahl/Anteil unter 4- (17.11.2026)
 - [x] 30 Kurse nach Klassen: Klassenfilter am Bildschirm, Ausdrucke „nur Klasse …“ / „je Klasse eigene Seiten“ (17.11.2026)
-- [x] 31 Handbuch (45 Seiten, 4 neue Bilder), Versionsdatei 1.3.0, Version 1.3.0 – Tag v1.3.0 nur lokal (17.11.2026)
+- [x] 31 Handbuch (45 Seiten, 4 neue Bilder), Versionsdatei 1.3.0, Version 1.3.0 (17.11.2026; ohne eigenes Release, steckt in 1.4.0)
 - [x] 32 Klassenübersicht für die Klassenleitung (alle Fächer einer Klasse) → Version 1.4.0, Tag nur lokal (18.11.2026)
 
 ## Prüfung auf Bugs und Sicherheit (15.11.2026)
@@ -62,7 +62,7 @@ Abschnitt 6 des Berichts (u. a. Hauptschlüssel beim Passwortwechsel erneuern, N
 Runde 3 ist abgeschlossen (Etappen 19–26, Version 1.0.0), danach Sicherheitsprüfung → Version 1.1.0.
 16.11.2026: Absturz beim Schließen behoben → Version 1.1.1 (siehe Entscheidungstabelle „Absturz beim Beenden“).
 16.11.2026: Vorbereitung der Veröffentlichung → Version 1.2.0: O1 behoben (neuer Schlüssel beim Passwortwechsel), GPL-3.0 mit Lizenzen der mitgelieferten Software, Handbuch (Markdown + PDF, 41 Seiten, 37 Bilder), Qt-Knöpfe deutsch, Strg+Q auch unter Windows. Repo auf öffentlich stellt Sebastian selbst.
-17.11.2026: Runde 4 → Version 1.3.0 (Schnellerfassung-Spalten, Einzelnoten im Ausdruck, Arbeitenübersicht, Kurse nach Klassen). 18.11.2026: Version 1.3.1 – mündliche Zeiträume wandern mit geänderten Quartalen mit (Sebastians Fehlermeldung). **Nur lokal committet und getaggt – Upload-Pause bis 01.12.2026.** Am 01.12. nach Sebastians Bestätigung: `git push origin main` und `git push origin v1.3.0 v1.3.1 v1.4.0` (startet Cloud-Builds und Releases).
+17.11.2026: Runde 4 → Version 1.3.0 (Schnellerfassung-Spalten, Einzelnoten im Ausdruck, Arbeitenübersicht, Kurse nach Klassen). 18.11.2026: Version 1.3.1 – mündliche Zeiträume wandern mit geänderten Quartalen mit (Sebastians Fehlermeldung). 18.11.2026: Version 1.4.0 – Klassenübersicht für die Klassenleitung. **Nur lokal committet und getaggt – Upload-Pause bis 01.12.2026.** Sebastian (18.11.): 1.3.0 und 1.3.1 bekommen kein eigenes Release, lokale Tags gelöscht. Am 01.12. nach Sebastians Bestätigung: `git push origin main` und `git push origin v1.4.0` (ein Cloud-Build, ein Release); Release-Text mit den Neuerungen aus 1.3.0, 1.3.1 und 1.4.0.
 Warten auf Sebastians Testrunde und seine Entscheidungen zu Abschnitt 6 des Prüfberichts.
 Später: freier Layout-Editor.
 
