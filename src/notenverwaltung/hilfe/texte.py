@@ -262,8 +262,8 @@ Platz. Von Platz zu Platz ziehen tauscht die beiden. Doppelklick macht einen Pla
 </ol>
 <p><b>Drucken / PDF …</b> gibt den Plan im Querformat aus – nur Namen, ohne Noten, z. B. für Vertretungskräfte.</p>
 """),
-    Thema("uebersichten", "Schnellsuche und offene Punkte", """
-<h2>Schnellsuche und offene Punkte</h2>
+    Thema("uebersichten", "Schnellsuche, offene Punkte, Klassenübersicht", """
+<h2>Schnellsuche, offene Punkte, Klassenübersicht</h2>
 <h3>Schnellsuche (Strg + F)</h3>
 <p>Einen Teil des Namens tippen – auch ohne Akzente („oztu“ findet „Öztürk“), mehrere Wörter grenzen ein. Die Liste
 zeigt die Person mit allen ihren Lerngruppen, dazu passende Lerngruppen und Arbeiten. <b>↑ ↓</b> wählen,
@@ -279,6 +279,12 @@ Zeile; die Person allein öffnet die Liste der Schüler:innen.</p>
 was in der nächsten Woche fällig oder schon überfällig ist.</li>
 </ul>
 <p>Doppelklick oder Enter springt direkt zur Stelle.</p>
+<h3>Klassenübersicht (alle Fächer)</h3>
+<p>Menü <b>Übersichten → Klassenübersicht (alle Fächer) …</b>: Klasse wählen – das Programm sammelt alle deine
+Lerngruppen des Schuljahres, in denen Schüler:innen dieser Klasse sitzen (Klassen-Fächer und Kurse), und druckt
+je Fach einen Block mit den Noten nur dieser Klasse und dem Notenspiegel der Klasse. Wahlweise mit Einzelnoten
+(jede Arbeit, jeder mündliche Zeitraum). Gedacht zum Weitergeben an die Klassenleitung. Aus einer Lerngruppe
+heraus ist deren Klasse (bzw. die oben gewählte) schon eingestellt.</p>
 """),
     Thema("personenbogen", "Schüler:innen-Bogen", """
 <h2>Schüler:innen-Bogen</h2>

@@ -425,6 +425,17 @@ def main(filter_: str = "") -> int:
     kw.setCurrentIndex(1)                                     # je Klasse eigene Seiten
     foto("40_arbeitenuebersicht", v, [(kw, "1")], filter_=F)
     v.close()
+    f.oeffne_gruppe(b["d82"].id, "noten")
+    f.klassenuebersicht()
+    v = f._klassendialog
+    v.resize(1180, 760)
+    kz = next(c for c in v.findChildren(QCheckBox) if c.text().startswith("Einzelnoten"))
+    kz.setChecked(True)
+    from PySide6.QtWidgets import QComboBox
+
+    kl = v.findChildren(QComboBox)[0]
+    foto("42_klassenuebersicht", v, [(kl, "1"), (kz, "2")], filter_=F)
+    v.close()
     VorschauDialog.exec = zeige_nur
     gd = GewichtungDialog(Zeugnis(db.verbindung), b["d82"], f)
     gd.show()

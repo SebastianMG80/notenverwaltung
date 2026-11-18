@@ -1,4 +1,4 @@
-# Notenverwaltung – Kurzanleitung (Stand 1.3.1)
+# Notenverwaltung – Kurzanleitung (Stand 1.4.0)
 
 Ausführlich mit Bildern: das **Handbuch** (`handbuch/Handbuch.pdf`, liegt jedem Release bei).
 
@@ -31,6 +31,8 @@ Häufige Fragen. Die Hilfe ist im Programm enthalten und funktioniert ohne Inter
    E/G-Vermerk, schriftlich oder mündlich.
 5. **Strg+Z** nimmt jede Änderung zurück (eine Zelle, ein Dialog, auch Löschen oder den Schuljahreswechsel),
    Strg+Y stellt sie wieder her. **Übersichten → Nachschreibliste:** alle mit „fehlt“/„schreibt nach“.
+   **Übersichten → Klassenübersicht (alle Fächer):** je Fach ein Block mit den Noten einer Klasse – für die
+   Klassenleitung, wahlweise mit Einzelnoten.
    **Strg+F** sucht Namen, Lerngruppen und Arbeiten und springt hin. Die Seite **Schuljahr** zeigt die
    **offenen Punkte** (Lücken in Arbeiten, Nachschreiber:innen, fehlende mündliche, Quartals- und Halbjahresnoten
    ab drei Wochen vor dem Stichtag). **Sicherheit:** nach 15 Minuten ohne Eingabe sperrt das Programm

@@ -239,3 +239,65 @@ def test_noten_druck_mit_einzelnoten_aus_ansicht(kurs, monkeypatch):
     a = t._druckdialog.ausgabe
     assert a.o.einzelnoten and a.einzel
     assert t._druckdialog.dateiname() == "Notenübersicht TC 9 2026-27.pdf"
+
+
+# ---- Klassenübersicht (alle Fächer einer Klasse, Blöcke je Fach) ------------------------------------------
+
+def test_klassenuebersicht_bloecke_je_fach(kurs, tmp_path):
+    from notenverwaltung.ausgabe.klassenuebersicht import BLOCKKOPF, Klassenuebersicht, klassen_im_jahr
+    from notenverwaltung.ausgabe.notenuebersicht import HOEHE, RAND
+
+    db, sd, jahr, g, ids, ar, arbeiten = kurs
+    d = sd.lege_lerngruppe_an(Lerngruppe(0, jahr.id, "D 9.2", "Deutsch", "klasse", 9, "D"))
+    sd.uebernimm_klasse(d.id, "9.2")
+    zg = Zeugnis(db.verbindung)
+    assert klassen_im_jahr(zg, jahr.id) == ["9.2", "9.10"]
+    k = Klassenuebersicht(zg, jahr.id, "9.2", UebersichtOptionen(halbjahr=1, einzelnoten=True))
+    assert [b.gruppe.bezeichnung for b in k.bloecke] == ["D 9.2", "TC 9"]          # nach Fach sortiert
+    assert all(z.mitglied.klasse == "9.2" for b in k.bloecke for z in b.zeilen)
+    assert len(k.bloecke[1].zeilen) == 4 and k.einzel and k.seitenzahl() == 1
+    assert k.titel == "Klassenübersicht 9.2 – 1. Halbjahr"
+    nur = Klassenuebersicht(zg, jahr.id, "9.10")
+    assert [b.gruppe.bezeichnung for b in nur.bloecke] == ["TC 9"]
+    leer = Klassenuebersicht(zg, jahr.id, "5a")
+    assert leer.bloecke == [] and leer.seitenzahl() == 1
+    vorschau(leer, 0, 30)
+    # viele Personen: Blöcke laufen über Seiten, nichts ragt über den unteren Rand
+    neue = [sd.lege_schueler_an(jahr.id, f"Zusatz{i:02d}", "V", "9.2").id for i in range(40)]
+    sd.fuege_hinzu(d.id, neue)
+    gross = Klassenuebersicht(Zeugnis(db.verbindung), jahr.id, "9.2", UebersichtOptionen(einzelnoten=True))
+    assert gross.seitenzahl() >= 2
+    unten = RAND + HOEHE
+    for seite in gross._seiten:
+        for teil in seite:
+            if teil.art == "tabelle":
+                assert teil.y + teil.block.tkopf + len(teil.zeilen) * 6.0 <= unten + 0.01
+                assert len(teil.zeilen) >= 3                          # keine einzelnen Namen auf einer Seite
+            if teil.art == "kopf":
+                assert teil.y + BLOCKKOPF <= unten
+    zeilen = [z.mitglied.schueler.id for s in gross._seiten for t in s if t.art == "tabelle" and t.block.gruppe.id == d.id
+              for z in t.zeilen]
+    assert len(zeilen) == len(set(zeilen)) == 44                    # jede Person genau einmal
+    for i in range(gross.seitenzahl()):
+        vorschau(gross, i, 30)
+    if PDFTEXT:
+        t = text(als_pdf(k, tmp_path / "k.pdf"))
+        assert "Deutsch" in t and "Technik" in t and "nur Schüler:innen der Klasse 9.2" in t
+
+
+def test_klassenuebersicht_aus_dem_menue(kurs, monkeypatch):
+    from notenverwaltung.ui.hauptfenster import Hauptfenster
+    from notenverwaltung.ui.vorschau_dialog import VorschauDialog
+
+    db, sd, jahr, g, ids, ar, arbeiten = kurs
+    monkeypatch.setattr(VorschauDialog, "exec", lambda self: 0)
+    f = Hauptfenster()
+    f.setze_datenbank(db)
+    f.wechsle_schuljahr(jahr)
+    f.oeffne_gruppe(g.id, "noten")
+    f.seite_gruppe.show()
+    f.seite_gruppe.klasse_wahl.setCurrentIndex(f.seite_gruppe.klasse_wahl.findData("9.10"))
+    f.a_klasse.trigger()
+    d = f._klassendialog
+    assert d.ausgabe.klasse == "9.10" and d.dateiname() == "Klassenübersicht 9.10 2026-27.pdf"
+    f.db = None

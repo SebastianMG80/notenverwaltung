@@ -321,8 +321,9 @@ class Hauptfenster(QMainWindow):
         self.a_suche = self._aktion("&Schnellsuche …", self.schnellsuche, QKeySequence.StandardKey.Find)
         self.a_offen = self._aktion("&Offene Punkte", self.offene_punkte)
         self.a_nachschreiben = self._aktion("&Nachschreibliste …", self.nachschreibliste)
+        self.a_klasse = self._aktion("&Klassenübersicht (alle Fächer) …", self.klassenuebersicht)
         self.a_bogen = self._aktion("Schüler:innen-&Bogen …", self.personenbogen, QKeySequence("Ctrl+B"))
-        for a in (self.a_suche, self.a_offen, self.a_nachschreiben, self.a_bogen):
+        for a in (self.a_suche, self.a_offen, self.a_nachschreiben, self.a_klasse, self.a_bogen):
             self.m_uebersichten.addAction(a)
 
         ansicht = self.menuBar().addMenu("&Ansicht")
@@ -480,6 +481,75 @@ class Hauptfenster(QMainWindow):
         d = NachschreibDialog(Arbeiten(self.db.verbindung), self.jahr, self)
         if d.exec() and d.ziel:
             self.oeffne_arbeit(*d.ziel)
+
+    def klassenuebersicht(self) -> None:
+        """Alle eigenen Fächer einer Klasse untereinander – zum Weitergeben an die Klassenleitung."""
+        if self.db is None or self.jahr is None:
+            return
+        from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QWidget
+
+        from notenverwaltung.ausgabe.klassenuebersicht import Klassenuebersicht, klassen_im_jahr
+        from notenverwaltung.ausgabe.notenuebersicht import UebersichtOptionen
+        from notenverwaltung.modell.zeugnis import Zeugnis
+        from notenverwaltung.ui.vorschau_dialog import VorschauDialog
+
+        zg = Zeugnis(self.db.verbindung)
+        alle = klassen_im_jahr(zg, self.jahr.id)
+        if not alle:
+            info(self, "Klassenübersicht", "In diesem Schuljahr gibt es noch keine Lerngruppen mit Schüler:innen.")
+            return
+        vorgabe = None
+        seite = self.stapel.currentWidget()
+        if seite is self.seite_gruppe and seite.gruppe is not None:   # aus der Lerngruppe: deren (gefilterte) Klasse
+            from notenverwaltung.ausgabe.klassen import klassen
+
+            eigene = klassen(self.sd.mitglieder(seite.gruppe.id))
+            gewaehlt = seite.klasse_wahl.currentData() if seite.klasse_wahl.isVisibleTo(seite) else None
+            vorgabe = gewaehlt or (eigene[0] if len(eigene) == 1 else None)
+        optionen = QWidget()
+        form = QFormLayout(optionen)
+        form.setContentsMargins(0, 0, 0, 0)
+        klasse = QComboBox()
+        for k in alle:
+            klasse.addItem(k, k)
+        klasse.setCurrentIndex(max(0, klasse.findData(vorgabe)))
+        form.addRow("Klasse:", klasse)
+        zeitraum = QComboBox()
+        zeitraum.addItem("ganzes Schuljahr", None)
+        zeitraum.addItem("1. Halbjahr", 1)
+        zeitraum.addItem("2. Halbjahr", 2)
+        from datetime import date
+
+        heute = date.today()
+        zeitraum.setCurrentIndex(zeitraum.findData(self.jahr.halbjahr(heute) if self.jahr.enthaelt(heute) else None))
+        form.addRow("Zeitraum:", zeitraum)
+        haken = {}
+        for k, text, an in (("einzelnoten", "Einzelnoten (jede Arbeit, jeder mündliche Zeitraum)", False),
+                            ("quartale", "Quartalsnoten (Q1, Q3)", True), ("vorschlaege", "Vorschläge zeigen", True),
+                            ("zebra", "Zeilen abwechselnd tönen", True), ("notenspiegel", "Notenspiegel je Fach", True)):
+            c = QCheckBox(text)
+            c.setChecked(an)
+            form.addRow(c)
+            haken[k] = c
+        hinweis = QLabel("Je Fach ein Block mit allen Schüler:innen dieser Klasse aus deinen Lerngruppen – "
+                         "Kurse eingeschlossen. Notenspiegel nur aus der Klasse.", objectName="leise")
+        hinweis.setWordWrap(True)
+        form.addRow(hinweis)
+
+        def baue():
+            o = UebersichtOptionen(halbjahr=zeitraum.currentData(), **{k: c.isChecked() for k, c in haken.items()})
+            return Klassenuebersicht(zg, self.jahr.id, klasse.currentData(), o)
+
+        d = VorschauDialog("Klassenübersicht (alle Fächer)", baue, optionen, self.db.verbindung,
+                           lambda: f"Klassenübersicht {klasse.currentData()} "
+                                   f"{self.jahr.bezeichnung.replace('/', '-')}.pdf", self)
+        for w in (klasse, zeitraum):
+            w.currentIndexChanged.connect(d.aktualisieren)
+        for c in haken.values():
+            c.toggled.connect(d.aktualisieren)
+        d.aktualisieren()
+        self._klassendialog = d   # für Tests erreichbar
+        d.exec()
 
     def textbausteine(self) -> None:
         if self.db is None:

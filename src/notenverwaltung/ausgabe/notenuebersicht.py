@@ -200,21 +200,25 @@ class Notenuebersicht(Ausgabe):
             return m.status if (m.ende or m.beginn) else "", False
         return "", False
 
+    def gewichtung_teile(self) -> list[str]:
+        """„schriftlich 50 % / mündlich 50 %“, ZP10, Anteil 1. Hj., Kursart – für Kopfzeilen."""
+        g = self.gruppe
+        info = [f"schriftlich {self.gw.anteil_schriftlich:g} % / mündlich {100 - self.gw.anteil_schriftlich:g} %"]
+        if self.gw.zp10:
+            info.append("ZP10-Fach")
+        elif self.o.halbjahr != 1 and self.gw.anteil_hj1 > 0:
+            info.append(f"1. Hj. zählt {self.gw.anteil_hj1:g} % zum 2. Hj.")
+        if g.sek2:
+            info.insert(0, f"{g.kursart or 'Kurs'} · Punkte 0–15")
+        return info
+
     def zeichne_seite(self, s: Seite, nummer: int) -> None:
         s.stift("#000000")
         s.schrift(14, fett=True)
         s.text(RAND, RAND, BREITE * 0.75, 7, self.titel, LINKS)
         s.schrift(9)
         s.stift("#333333")
-        g = self.gruppe
-        info = [g.fach, f"Schuljahr {self.jahr.bezeichnung}",
-                f"schriftlich {self.gw.anteil_schriftlich:g} % / mündlich {100 - self.gw.anteil_schriftlich:g} %"]
-        if self.gw.zp10:
-            info.append("ZP10-Fach")
-        elif self.o.halbjahr != 1 and self.gw.anteil_hj1 > 0:
-            info.append(f"1. Hj. zählt {self.gw.anteil_hj1:g} % zum 2. Hj.")
-        if g.sek2:
-            info.insert(1, f"{g.kursart or 'Kurs'} · Punkte 0–15")
+        info = [self.gruppe.fach, f"Schuljahr {self.jahr.bezeichnung}"] + self.gewichtung_teile()
         s.text(RAND, RAND + 7.5, BREITE * 0.75, 5, " · ".join(info), LINKS)
         s.text(RAND + BREITE * 0.6, RAND, BREITE * 0.4, 7, f"Seite {nummer + 1} von {self.seitenzahl()}", RECHTS)
         if self.kopfzeile:

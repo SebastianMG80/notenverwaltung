@@ -1,6 +1,6 @@
 # Notenverwaltung – Handbuch
 
-**Für Version 1.3** · Stand November 2026
+**Für Version 1.4** · Stand November 2026
 
 Die Notenverwaltung führt deine Noten für ein ganzes Schuljahr: Klassenarbeiten und Klausuren mit Punkten,
 mündliche Noten, Quartals- und Halbjahresnoten mit Vorschlägen, Rückmeldungen, Sitzpläne und Ausdrucke. Alles
@@ -30,7 +30,7 @@ Im Programm selbst öffnet **F1** jederzeit die Hilfe zu der Ansicht, in der du 
 12. Sitzplan
 13. Noten fürs Zeugnis
 14. Oberstufe (EF, Q1, Q2)
-15. Übersichten: offene Punkte, Schnellsuche, Nachschreibliste, Schüler:innen-Bogen
+15. Übersichten: offene Punkte, Schnellsuche, Nachschreibliste, Klassenübersicht, Schüler:innen-Bogen
 16. Schuljahreswechsel
 17. Sicherheit und Datensicherung
 18. Einstellungen und Darstellung
@@ -114,7 +114,7 @@ Die **Menüs** im Überblick:
 - **Datei:** Datenbank neu, öffnen, speichern, schließen; Schuljahr wechseln oder neu anlegen; neue Lerngruppe
   (Strg+L); Angaben für Ausdrucke; Sicherheit (Kapitel 17).
 - **Bearbeiten:** Rückgängig, Wiederholen, Textbausteine, Einstellungen.
-- **Übersichten:** Schnellsuche (Strg+F), offene Punkte, Nachschreibliste, Schüler:innen-Bogen (Strg+B).
+- **Übersichten:** Schnellsuche (Strg+F), offene Punkte, Nachschreibliste, Klassenübersicht, Schüler:innen-Bogen (Strg+B).
 - **Ansicht:** helles oder dunkles Design, Schriftgröße.
 - **Hilfe:** Hilfe zur Ansicht (F1), Inhalt, Tastenkürzel, häufige Fragen, Über.
 
@@ -539,6 +539,21 @@ Doppelklick öffnet die Arbeit. Gedruckt erscheint sie ohne Noten, mit Spalten f
 zum Mitgeben an die Aufsicht. Erledigt ist, wer Punkte oder eine Note hat.
 
 ![Nachschreibliste](bilder/28_nachschreibliste.png)
+
+### Klassenübersicht für die Klassenleitung
+
+Unterrichtest du eine Klasse in mehreren Fächern – als Klasse oder in Kursen –, bekommt die Klassenleitung alles
+auf einmal: **Übersichten → Klassenübersicht (alle Fächer) …**. Du wählst die **Klasse** ①; das Programm sammelt
+alle deine Lerngruppen des Schuljahres, in denen jemand aus dieser Klasse sitzt, und druckt **je Fach einen Block**
+mit dem Fach als Überschrift, den Noten nur dieser Klasse und darunter dem Notenspiegel der Klasse.
+
+![Klassenübersicht: Klasse ①, Einzelnoten ②](bilder/42_klassenuebersicht.png)
+
+- **Zeitraum:** ganzes Schuljahr oder ein Halbjahr.
+- **Einzelnoten** ②: zusätzlich jede Arbeit und jeder mündliche Zeitraum, wie in der Notenübersicht (Kapitel 13).
+- Passt ein Fach nicht mehr auf die Seite, beginnt es auf der nächsten; ein sehr langes Fach läuft mit
+  wiederholtem Tabellenkopf weiter.
+- Öffnest du sie aus einer Lerngruppe heraus, ist deren Klasse schon eingestellt.
 
 ### Schüler:innen-Bogen (Strg+B)
 
