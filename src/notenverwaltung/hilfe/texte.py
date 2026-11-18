@@ -105,8 +105,9 @@ Beginn des 2. und 4. Quartals eintragen.</p>
 <ul>
 <li>Eine Arbeit zählt zum Quartal ihres Datums.</li>
 <li>Ein mündlicher Zeitraum zählt zum Quartal, in dem er beginnt.</li>
-<li>Die mündlichen Zeiträume schon angelegter Lerngruppen bleiben beim Ändern unverändert. Willst du sie
-anpassen: Reiter Mündlich → „Zeiträume …“ → „Auf Quartale zurücksetzen“.</li>
+<li>Die mündlichen Zeiträume der Lerngruppen wandern beim Speichern mit: „1. Quartal“ bis „4. Quartal“ bekommen
+die neuen Daten, selbst geteilte Zeiträume verschieben ihre Grenze, wenn sie auf der alten Quartalsgrenze lag.
+Die Noten bleiben bei ihrem Zeitraum.</li>
 </ul>
 <p>Zwischen den Schuljahren wechselst du über <b>Datei → Schuljahr</b>. Ein neues Schuljahr kannst du leer anlegen
 oder aus dem bisherigen übernehmen. → <a href="#jahreswechsel">Schuljahreswechsel</a></p>

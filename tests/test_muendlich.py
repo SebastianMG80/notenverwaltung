@@ -96,3 +96,72 @@ def test_keine_note_nach_austritt(umgebung):
     with pytest.raises(MuendlichFehler):
         mu.setze_note(q[0].id, ids[2], note_aus_eingabe("2"))
     mu.setze_note(q[2].id, ids[2], note_aus_eingabe("2"))
+
+
+# ---- Quartale des Schuljahres ändern: Zeiträume wandern mit (Fehler bis 1.3.0) --------------------------
+
+def test_quartale_aendern_zeitraeume_wandern_mit(umgebung):
+    from dataclasses import replace
+
+    from notenverwaltung.modell.noten import Note
+
+    sd, mu, jahr, g, ids = umgebung
+    zs = mu.zeitraeume(g.id)                                  # angelegt mit den automatischen Quartalen
+    mu.setze_note(zs[0].id, ids[0], Note.aus_kurz("2"))
+    q2, q4 = date(2026, 11, 2), date(2027, 4, 19)              # feste Abgabetermine
+    angepasst = sd.aendere_schuljahr(replace(jahr, quartal2=q2, quartal4=q4))
+    neu = sd.schuljahr(jahr.id)
+    assert angepasst == ["9.1 EK"]
+    assert [(z.beginn, z.ende) for z in mu.zeitraeume(g.id)] == neu.quartale()
+    assert mu.zeitraeume(g.id)[0].ende == date(2026, 11, 1) and mu.zeitraeume(g.id)[3].beginn == q4
+    assert [z.id for z in mu.zeitraeume(g.id)] == [z.id for z in zs]          # Noten bleiben beim Zeitraum
+    assert mu.noten(g.id)[(zs[0].id, ids[0])][0].kurz == "2"
+    assert sd.aendere_schuljahr(neu) == []                                  # nichts zu tun
+
+
+def test_quartale_aendern_selbst_geteilte_zeitraeume(umgebung):
+    from dataclasses import replace
+
+    sd, mu, jahr, g, ids = umgebung
+    zs = mu.zeitraeume(g.id)
+    mu.teile(zs[0].id, date(2026, 9, 15), ("Q1 Teil 1", "Q1 Teil 2"))     # eigene Namen: nur die Grenzen wandern
+    q2 = date(2026, 11, 2)
+    sd.aendere_schuljahr(replace(jahr, quartal2=q2))
+    liste = mu.zeitraeume(g.id)
+    assert [z.bezeichnung for z in liste[:3]] == ["Q1 Teil 1", "Q1 Teil 2", "2. Quartal"]
+    assert liste[0].ende == date(2026, 9, 14) and liste[1].ende == date(2026, 11, 1) and liste[2].beginn == q2
+    # passt es nicht (Überschneidung mit einem eigenen Zeitraum), bleibt die Gruppe unverändert
+    vorher = [(z.beginn, z.ende) for z in mu.zeitraeume(g.id)]
+    assert sd.aendere_schuljahr(replace(sd.schuljahr(jahr.id), quartal2=date(2026, 9, 10))) == []
+    assert [(z.beginn, z.ende) for z in mu.zeitraeume(g.id)] == vorher
+
+
+def test_alte_datenbank_wird_einmal_angeglichen(app, tmp_path, monkeypatch):
+    """Wer die Quartale vor 1.3.1 geändert hat, hat noch Zeiträume mit den alten Daten: beim Öffnen einmal angleichen."""
+    from notenverwaltung.ui import hauptfenster
+
+    db, _ = Datenbank.neu(tmp_path / "alt", "Testpasswort1", KdfParameter(1, 1, 1024))
+    sd, mu = Stammdaten(db.verbindung), Muendlich(db.verbindung)
+    jahr = sd.lege_schuljahr_an("2026/27", date(2026, 8, 1), date(2027, 2, 1), date(2027, 7, 31))
+    g = sd.lege_lerngruppe_an(Lerngruppe(0, jahr.id, "9.1 EK", "Erdkunde", "klasse", 9, "EK", schriftlich=False))
+    mu.zeitraeume(g.id)
+    with db.verbindung:                                        # so hat es 1.3.0 gemacht: nur das Schuljahr geändert
+        db.verbindung.execute("UPDATE schuljahr SET quartal2_ab = '2026-11-02' WHERE id = ?", (jahr.id,))
+    assert mu.zeitraeume(g.id)[0].ende != date(2026, 11, 1)
+    meldungen = []
+    monkeypatch.setattr(hauptfenster, "info", lambda _p, titel, text: meldungen.append(text))
+    f = hauptfenster.Hauptfenster()
+    f.setze_datenbank(db)
+    assert mu.zeitraeume(g.id)[0].ende == date(2026, 11, 1) and mu.zeitraeume(g.id)[1].beginn == date(2026, 11, 2)
+    assert len(meldungen) == 1 and "9.1 EK (2026/27)" in meldungen[0]
+    assert db.meta("quartale_angeglichen") == "1.3.1" and not db.verlauf.rueck
+    # später bewusst anders gelegte Zeiträume bleiben beim nächsten Öffnen unangetastet
+    zs = mu.zeitraeume(g.id)
+    mu.setze_zeitraeume(g.id, [(zs[0].id, zs[0].bezeichnung, zs[0].beginn, date(2026, 10, 20)),
+                               (zs[1].id, zs[1].bezeichnung, date(2026, 10, 21), zs[1].ende)]
+                        + [(z.id, z.bezeichnung, z.beginn, z.ende) for z in zs[2:]])
+    f.db = None
+    f.setze_datenbank(db)
+    assert len(meldungen) == 1 and mu.zeitraeume(g.id)[0].ende == date(2026, 10, 20)
+    f.db = None
+    db.schliessen(speichern=False)

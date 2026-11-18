@@ -1,6 +1,6 @@
 [project]
 name = "notenverwaltung"
-version = "1.3.0"
+version = "1.3.1"
 description = "Offline-Notenverwaltung für Lehrer:innen"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE", "lizenzen/*"]

@@ -1,4 +1,4 @@
-# Notenverwaltung – Kurzanleitung (Stand 1.3.0)
+# Notenverwaltung – Kurzanleitung (Stand 1.3.1)
 
 Ausführlich mit Bildern: das **Handbuch** (`handbuch/Handbuch.pdf`, liegt jedem Release bei).
 

@@ -34,7 +34,7 @@ from notenverwaltung.modell.stammdaten import (
     natuerlich,
     schuljahr_vorschlag,
 )
-from notenverwaltung.ui.bausteine import Datumsfeld, Hinweis, JahrgangFeld, OptionalesDatum, Tabelle
+from notenverwaltung.ui.bausteine import Datumsfeld, Hinweis, JahrgangFeld, OptionalesDatum, Tabelle, info
 
 
 class _Dialog(QDialog):
@@ -70,6 +70,13 @@ class _Dialog(QDialog):
 
 # ---- Schuljahr ----------------------------------------------------------------------------------
 
+def zeitraeume_text(gruppen: list[str]) -> str:
+    namen = ", ".join(gruppen[:12]) + (" …" if len(gruppen) > 12 else "")
+    return (f"Die mündlichen Zeiträume von {len(gruppen)} {'Lerngruppe' if len(gruppen) == 1 else 'Lerngruppen'} "
+            f"passen jetzt zu den Quartalen des Schuljahres: {namen}.\n\nDie mündlichen Noten bleiben bei ihrem "
+            "Zeitraum. Prüfen kannst du es im Reiter Mündlich.")
+
+
 class SchuljahrDialog(_Dialog):
     def __init__(self, sd: Stammdaten, schuljahr: Schuljahr | None = None, parent: QWidget | None = None) -> None:
         super().__init__("Schuljahr bearbeiten" if schuljahr else "Neues Schuljahr",
@@ -77,6 +84,7 @@ class SchuljahrDialog(_Dialog):
         self.sd = sd
         self.alt = schuljahr
         self.ergebnis: Schuljahr | None = None
+        self.angepasst: list[str] = []          # Lerngruppen, deren mündliche Zeiträume mitgewandert sind
         if schuljahr:
             b, beginn, wechsel, ende = (schuljahr.bezeichnung, schuljahr.beginn, schuljahr.halbjahreswechsel,
                                         schuljahr.ende)
@@ -117,8 +125,8 @@ class SchuljahrDialog(_Dialog):
         self._quartale()
         hinweis = QLabel("Der Halbjahreswechsel bestimmt, welche Noten zum 1. und welche zum 2. Halbjahr zählen, "
                          "die Quartalswechsel das Gleiche für die Quartalsnoten (1. und 3. Quartal). "
-                         "Mündliche Zeiträume schon angelegter Lerngruppen bleiben unverändert "
-                         "(Mündlich → Zeiträume → „Auf Quartale zurücksetzen“).", objectName="leise")
+                         "Die mündlichen Zeiträume der Lerngruppen („1. Quartal“ …) wandern beim Speichern mit.",
+                         objectName="leise")
         hinweis.setWordWrap(True)
         self.form.addRow(hinweis)
 
@@ -142,8 +150,10 @@ class SchuljahrDialog(_Dialog):
         auto = self.quartale_auto.isChecked()
         q2, q4 = (None, None) if auto else (self.quartal2.wert(), self.quartal4.wert())
         if self.alt:
-            self.sd.aendere_schuljahr(Schuljahr(self.alt.id, *werte, q2, q4))
+            self.angepasst = self.sd.aendere_schuljahr(Schuljahr(self.alt.id, *werte, q2, q4))
             self.ergebnis = self.sd.schuljahr(self.alt.id)
+            if self.angepasst:
+                info(self, "Mündliche Zeiträume angepasst", zeitraeume_text(self.angepasst))
         else:
             self.ergebnis = self.sd.lege_schuljahr_an(*werte, quartal2=q2, quartal4=q4)
 

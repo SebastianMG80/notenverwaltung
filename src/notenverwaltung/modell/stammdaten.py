@@ -275,8 +275,11 @@ class Stammdaten:
             raise StammdatenFehler(f"Das Schuljahr „{bezeichnung}“ gibt es schon.") from e
         return self.schuljahr(c.lastrowid)
 
-    def aendere_schuljahr(self, sj: Schuljahr) -> None:
+    def aendere_schuljahr(self, sj: Schuljahr) -> list[str]:
+        """Speichert das Schuljahr. Die mündlichen Zeiträume der Lerngruppen wandern mit den Quartalsgrenzen mit;
+        Rückgabe: Lerngruppen, deren Zeiträume angepasst wurden."""
         self._pruefe_schuljahr(sj.bezeichnung, sj.beginn, sj.halbjahreswechsel, sj.ende, sj.quartal2, sj.quartal4)
+        alt = self.schuljahr(sj.id)
         try:
             with self.v:
                 self.v.execute(
@@ -286,6 +289,9 @@ class Stammdaten:
                      _iso(sj.quartal2), _iso(sj.quartal4), sj.id))
         except sqlite3.IntegrityError as e:
             raise StammdatenFehler(f"Das Schuljahr „{sj.bezeichnung}“ gibt es schon.") from e
+        from notenverwaltung.modell.muendlich import Muendlich   # (Muendlich baut auf Stammdaten auf)
+
+        return Muendlich(self.v).an_quartale_angleichen(self.schuljahr(sj.id), alt)
 
     # ---- Schüler:innen -------------------------------------------------------------------------
     @staticmethod

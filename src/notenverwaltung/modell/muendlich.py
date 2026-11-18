@@ -99,6 +99,43 @@ class Muendlich:
                     self.v.execute("INSERT INTO zeitraum (lerngruppe_id, bezeichnung, beginn, ende) VALUES (?, ?, ?, ?)",
                                    (lerngruppe_id, bez.strip(), a.isoformat(), b.isoformat()))
 
+    def an_quartale_angleichen(self, jahr: Schuljahr, alt: Schuljahr | None = None) -> list[str]:
+        """Passt die mündlichen Zeiträume aller Lerngruppen des Schuljahres an dessen Quartale an:
+
+        - Zeiträume, die „1. Quartal“ … „4. Quartal“ heißen, bekommen die Daten dieses Quartals.
+        - Mit `alt` (Schuljahr vor der Änderung): Jeder Beginn und jedes Ende, das genau auf einer alten
+          Quartalsgrenze lag, wandert auf die neue Grenze – so passen auch selbst geteilte Zeiträume.
+
+        Ids bleiben, die Noten also bei ihrem Zeitraum. Passt das Ergebnis einer Gruppe nicht (Überschneidung,
+        über den Halbjahreswechsel), bleibt diese Gruppe unverändert. Rückgabe: angepasste Lerngruppen."""
+        import re
+
+        neu = jahr.quartale()
+        grenzen = list(zip(alt.quartale(), neu)) if alt is not None else []
+        angepasst = []
+        for g in self.sd.lerngruppen(jahr.id):
+            zs = self.zeitraeume(g.id, anlegen=False)
+            liste = []
+            for z in zs:
+                a, b = z.beginn, z.ende
+                for (alt_a, alt_b), (neu_a, neu_b) in grenzen:
+                    if z.beginn == alt_a:
+                        a = neu_a
+                    if z.ende == alt_b:
+                        b = neu_b
+                m = re.fullmatch(r"([1-4])\. Quartal", z.bezeichnung.strip())
+                if m:
+                    a, b = neu[int(m.group(1)) - 1]
+                liste.append((z.id, z.bezeichnung, a, b))
+            if all((a, b) == (z.beginn, z.ende) for z, (_, _, a, b) in zip(zs, liste)):
+                continue
+            try:
+                self.setze_zeitraeume(g.id, liste)
+            except MuendlichFehler:
+                continue
+            angepasst.append(g.bezeichnung)
+        return angepasst
+
     def teile(self, zeitraum_id: int, stichtag: date, bezeichnungen: tuple[str, str] | None = None) -> None:
         """Teilt einen Zeitraum am Stichtag (Stichtag gehört zum zweiten Teil). Noten bleiben beim ersten Teil."""
         z = next((x for x in self._alle() if x.id == zeitraum_id), None)

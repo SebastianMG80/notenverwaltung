@@ -131,7 +131,8 @@ Noten zum 1. und welche zum 2. Halbjahr zählen.
 **Quartale:** Standardmäßig liegt der Quartalswechsel in der Mitte jedes Halbjahres. Musst du Quartalsnoten zu
 festen Terminen abgeben, nimm unter Datei → Schuljahr → „Schuljahr bearbeiten …“ den Haken „automatisch“ heraus und
 trag den Beginn des 2. und 4. Quartals ein. Eine Arbeit zählt zum Quartal ihres Datums, ein mündlicher Zeitraum
-zum Quartal, in dem er beginnt.
+zum Quartal, in dem er beginnt. Beim Speichern wandern die mündlichen Zeiträume aller Lerngruppen mit („1. Quartal“
+bis „4. Quartal“ bekommen die neuen Daten); die Noten bleiben bei ihrem Zeitraum.
 
 Zwischen Schuljahren wechselst du über Datei → Schuljahr. Ein neues Schuljahr legst du am besten mit dem
 Schuljahreswechsel an (Kapitel 16) – dann ziehen Klassen und Lerngruppen mit.

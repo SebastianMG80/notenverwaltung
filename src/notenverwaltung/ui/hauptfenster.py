@@ -400,10 +400,27 @@ class Hauptfenster(QMainWindow):
         self.db = db
         self.letzte_eingabe = betriebszeit()
         self.sd = Stammdaten(db.verbindung)
+        self._quartale_einmal_angleichen(db)
         self.jahr = self.sd.aktuelles_schuljahr()
         self._zustand_aktualisieren()
         self._navigation_fuellen()
         self.statusBar().showMessage(f"Datenbank „{db.name}“ geöffnet. {OFFLINE_HINWEIS}", 8000)
+
+    def _quartale_einmal_angleichen(self, db: Datenbank) -> None:
+        """Bis 1.3.0 blieben die mündlichen Zeiträume („1. Quartal“ …) beim Ändern der Quartale des Schuljahres
+        stehen. Einmal je Datenbank werden sie an die Quartale angepasst (danach beim Speichern des Schuljahres)."""
+        if db.meta("quartale_angeglichen") is not None:
+            return
+        from notenverwaltung.modell.muendlich import Muendlich
+        from notenverwaltung.speicher.verlauf import ohne_verlauf
+        from notenverwaltung.ui.stammdaten_dialoge import zeitraeume_text
+
+        mu = Muendlich(db.verbindung)
+        with ohne_verlauf(db.verbindung):
+            gruppen = [f"{g} ({j.bezeichnung})" for j in self.sd.schuljahre() for g in mu.an_quartale_angleichen(j)]
+            db.setze_meta("quartale_angeglichen", "1.3.1")
+        if gruppen:
+            info(self, "Mündliche Zeiträume angepasst", zeitraeume_text(gruppen))
 
     def schliesse_datenbank(self) -> bool:
         """Speichert und schließt. Gibt False zurück, wenn das Schließen abgebrochen wurde."""
