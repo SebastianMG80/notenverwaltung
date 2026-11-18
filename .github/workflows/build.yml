@@ -4,6 +4,7 @@
 # - Kompatibilität: die Linux-Testdatenbank wird von den Tests auf Windows geöffnet,
 #   eine unter Windows erzeugte Datenbank wird unter Linux geprüft
 # - Bei einem Tag v*: GitHub-Release mit beiden Zip-Dateien
+# - Zip-Artefakte nur bei Tag oder Handstart, Aufbewahrung 1 Tag (Speicherkontingent)
 name: Tests und Builds
 
 on:
@@ -93,16 +94,21 @@ jobs:
       - name: Zip packen (Linux)
         if: runner.os == 'Linux'
         run: cd dist && zip -qr ../Notenverwaltung-linux.zip Notenverwaltung
+      # Speicher sparen: Der Artefakt-Speicher zählt auch im öffentlichen Repo gegen das
+      # Free-Kontingent (500 MB über den Monat). Die Zips (je ~80 MB) werden deshalb nur bei
+      # einem Tag v* (für das Release) oder einem Handstart hochgeladen und nach 1 Tag gelöscht.
+      # Das Release behält seine Zips dauerhaft – die zählen nicht gegen das Kontingent.
       - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         with:
           name: Notenverwaltung-${{ matrix.name }}
           path: Notenverwaltung-${{ matrix.name }}.zip
-          retention-days: 30
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
           name: kompatibilitaet-${{ matrix.name }}
           path: kompatibilitaet_${{ matrix.name }}.nvdb
-          retention-days: 7
+          retention-days: 1
 
   gegenprobe:
     needs: build
