@@ -43,10 +43,12 @@ class KiErgebnis:
     klasse: str = ""
     status: str = ""                                          # "" oder "fehlt"
     punkte: list[float | None] = field(default_factory=list)  # je Aufgabe in deren Reihenfolge; None = leer
+    namenshinweis: str = ""                                   # z. B. Moodle-Name und Name in der Datei (zum Zuordnen)
+    gruppe: str = ""                                          # Parallelarbeit: A, B … (Rückmeldebogen zeigt nur deren Horizont)
 
     @property
     def name(self) -> str:
-        return f"{self.nachname}, {self.vorname}"
+        return ", ".join(x for x in (self.nachname, self.vorname) if x) or "?"
 
 
 @dataclass(frozen=True)
@@ -208,8 +210,6 @@ def _ergebnisse(roh, aufgaben: list[KiAufgabe]) -> list[KiErgebnis]:
         if not isinstance(e, dict):
             raise KiFehler(f"Ergebnis {i} ist kein Objekt.")
         nach, vor = str(e.get("nachname", "") or "").strip()[:100], str(e.get("vorname", "") or "").strip()[:100]
-        if not nach:
-            raise KiFehler(f"Ergebnis {i} hat keinen Nachnamen.")
         status = str(e.get("status", "") or "")
         if status not in ("", "fehlt"):
             raise KiFehler(f"{nach}, {vor}: unbekannter Status „{status}“.")
@@ -225,7 +225,13 @@ def _ergebnisse(roh, aufgaben: list[KiAufgabe]) -> list[KiErgebnis]:
             if z > a.punkte:
                 raise KiFehler(f"{nach}, {vor}: Aufgabe {a.bezeichnung} hat höchstens {a.punkte:g} Punkte.")
             punkte.append(z)
-        erg.append(KiErgebnis(nach, vor, str(e.get("klasse", "") or "").strip()[:20], status, punkte))
+        if not nach and not vor:
+            raise KiFehler(f"Ergebnis {i} hat keinen Namen.")
+        gruppe = str(e.get("gruppe", "") or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9]{0,10}", gruppe):
+            raise KiFehler(f"{nach}, {vor}: ungültige Gruppe „{gruppe}“.")
+        erg.append(KiErgebnis(nach, vor, str(e.get("klasse", "") or "").strip()[:20], status, punkte,
+                              str(e.get("namenshinweis", "") or "").strip()[:300], gruppe))
     return erg
 
 
@@ -246,3 +252,58 @@ def ordne_zu(ergebnisse: list[KiErgebnis], mitglieder: list) -> tuple[list[tuple
             treffer = [m for m in treffer if _norm(m.klasse) == _norm(e.klasse)] or treffer
         (zu.append((e, treffer[0])) if len(treffer) == 1 else fehlt.append(e))
     return zu, fehlt
+
+
+# ---- Zuordnung mit Vorschlägen (Namen in der Datei weichen oft ab: nur ein Vorname, Nachname fehlt, Bindestrich …)
+_ERSATZ = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "-": " ", ".": " ", "'": " ", "é": "e", "è": "e"})
+_TEILCHEN = {"von", "van", "de", "der", "den", "zu", "da", "di", "el", "al", "ten", "ter", "vom", "zum"}
+
+
+def _woerter(s: str) -> set[str]:
+    return {w for w in unicodedata.normalize("NFC", s).casefold().translate(_ERSATZ).split() if w}
+
+
+def _passt(e: KiErgebnis, m) -> int:
+    """Wie gut passt ein Ergebnis zu einem Mitglied? 0 = gar nicht, höher = besser (nur für Vorschläge)."""
+    en, ev = _woerter(e.nachname), _woerter(e.vorname)
+    mn, mv = _woerter(m.schueler.nachname), _woerter(m.schueler.vorname)
+    en_kern, mn_kern = en - _TEILCHEN, mn - _TEILCHEN
+    nach_gleich = bool(en_kern) and (en_kern <= mn_kern or mn_kern <= en_kern)
+    vor_passt = bool(ev) and (ev & mv or any(a.startswith(b) or b.startswith(a) for a in ev for b in mv if min(len(a), len(b)) >= 3))
+    if nach_gleich and vor_passt:
+        return 3
+    if (en_kern & mv) and (ev & mn_kern):             # Vor- und Nachname vertauscht
+        return 3
+    if nach_gleich and not ev:                         # Vorname fehlt
+        return 2
+    if vor_passt and not en:                           # Nachname fehlt
+        return 2
+    if not en and ev and ev & mn_kern:                 # nur ein Name, und der ist der Nachname
+        return 1
+    return 0
+
+
+def schlage_zuordnung_vor(ergebnisse: list[KiErgebnis], mitglieder: list) -> list[tuple[KiErgebnis, object, str]]:
+    """Je Ergebnis (ergebnis, mitglied oder None, art) mit art „sicher“ (Name gleich), „vorschlag“ (eindeutig
+    ähnlich – bitte prüfen) oder „offen“. Ein Mitglied wird höchstens einmal vorgeschlagen."""
+    zu, _ = ordne_zu(ergebnisse, mitglieder)
+    sicher = {id(e): m for e, m in zu}
+    vergeben = {m.schueler.id for m in sicher.values()}
+    erg = []
+    for e in ergebnisse:
+        if id(e) in sicher:
+            erg.append((e, sicher[id(e)], "sicher"))
+            continue
+        # Kandidaten unter ALLEN Mitgliedern: nur eindeutige Ähnlichkeit wird vorgeschlagen (nichts durch Ausschluss raten)
+        werte = [(_passt(e, m), m) for m in mitglieder]
+        beste = max((w for w, _ in werte), default=0)
+        kandidaten = [m for w, m in werte if w == beste and w > 0]
+        if len(kandidaten) > 1 and e.klasse:
+            kandidaten = [m for m in kandidaten if _norm(m.klasse) == _norm(e.klasse)] or kandidaten
+        if len(kandidaten) == 1 and kandidaten[0].schueler.id not in vergeben:
+            erg.append((e, kandidaten[0], "vorschlag"))
+            vergeben.add(kandidaten[0].schueler.id)
+        else:
+            erg.append((e, None, "offen"))
+    return erg
+

@@ -61,6 +61,22 @@ def absaetze(text: str) -> list[str]:
     return teile
 
 
+_GRUPPE = re.compile(r"^Gruppe ([A-Za-z0-9]{1,10}):\s*(.*)$")
+
+
+def erwartung_fuer(text: str, gruppe: str) -> str:
+    """Bei Parallelarbeiten steht der Erwartungshorizont zeilenweise als „Gruppe A: …“, „Gruppe B: …“.
+    Ist die Gruppe der Person bekannt, bleibt nur ihre Zeile (ohne Vorsatz); sonst alles unverändert."""
+    if not gruppe:
+        return text
+    zeilen = text.splitlines()
+    eigene = [m.group(2) for z in zeilen if (m := _GRUPPE.match(z.strip())) and m.group(1) == gruppe]
+    if not eigene:
+        return text
+    andere = [z for z in zeilen if z.strip() and not _GRUPPE.match(z.strip())]
+    return "\n".join(andere + eigene)
+
+
 class Rueckmeldebogen(Ausgabe):
     def __init__(self, ar: Arbeiten, arbeit: Arbeit, nur_mit_note: bool = True, erwartung: bool = True,
                  unterschrift: bool = True, datum: date | None = None, schueler_ids: list[int] | None = None,
@@ -200,8 +216,8 @@ class Rueckmeldebogen(Ausgabe):
             tab_kopf()
             for i, a in enumerate(self.aufgaben):
                 kopf_h = self._thema_h[i]
-                stuecke = (self._stuecke(a.erwartung.strip(), ERW_BREITE, erw_pt, m, kursiv=True)
-                           if self.erwartung and a.erwartung.strip() else [])
+                erw = erwartung_fuer(a.erwartung, e.gruppe).strip()
+                stuecke = (self._stuecke(erw, ERW_BREITE, erw_pt, m, kursiv=True) if self.erwartung and erw else [])
                 if y + kopf_h + (stuecke[0][1] + 1.0 if stuecke else 0) > grenze:
                     tab_ende()
                     neue_seite()
@@ -312,7 +328,7 @@ class Rueckmeldebogen(Ausgabe):
         s.schrift(12, fett=True)
         s.text(RAND, y, BREITE * 0.65, 7, name, LINKS)
         s.schrift(10)
-        rechts = f"Klasse {e.mitglied.klasse}" + (f" · {seite}" if seite else "")
+        rechts = f"Klasse {e.mitglied.klasse}" + (f" · Gruppe {e.gruppe}" if e.gruppe else "") + (f" · {seite}" if seite else "")
         s.text(RAND + BREITE * 0.5, y, BREITE * 0.5, 7, rechts, RECHTS)
 
     def _weiter(self, s: Seite, k: int) -> None:

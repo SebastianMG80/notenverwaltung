@@ -58,6 +58,7 @@ class Ergebnis:
     kommentar: str
     erwartet: bool                           # war am Tag der Arbeit in der Lerngruppe
     unvollstaendig: bool = field(default=False)
+    gruppe: str = ""                         # Gruppe bei Parallelarbeiten (A, B …), sonst leer
 
     @property
     def note(self) -> Note | None:
@@ -260,26 +261,30 @@ class Arbeiten:
                            (aufgabe_id, schueler_id, wert))
 
     def setze_teilnahme(self, arbeit_id: int, schueler_id: int, *, status: str | None = None,
-                        note_manuell: Note | None | str = "unverändert", kommentar: str | None = None) -> None:
+                        note_manuell: Note | None | str = "unverändert", kommentar: str | None = None,
+                        gruppe: str | None = None) -> None:
         if status is not None and status not in STATUS:
             raise ArbeitFehler("Unbekannter Status.")
         if isinstance(note_manuell, Note) and (isinstance(note_manuell, Punkte)
                                                != (self.arbeit(arbeit_id).schluessel.system == "sek2")):
             raise ArbeitFehler("In der Oberstufe werden Punkte (0–15) vergeben, sonst Noten (1–6).")
-        alt = self.v.execute("SELECT status, note_manuell, kommentar FROM teilnahme WHERE arbeit_id = ? AND "
-                             "schueler_id = ?", (arbeit_id, schueler_id)).fetchone() or ("", None, "")
+        if gruppe is not None and (len(gruppe) > 10 or "\n" in gruppe):
+            raise ArbeitFehler("Ungültige Gruppe.")
+        alt = self.v.execute("SELECT status, note_manuell, kommentar, gruppe FROM teilnahme WHERE arbeit_id = ? AND "
+                             "schueler_id = ?", (arbeit_id, schueler_id)).fetchone() or ("", None, "", "")
         neu_status = alt[0] if status is None else status
         neu_note = alt[1] if isinstance(note_manuell, str) else (note_manuell.speicher if note_manuell else None)
         neu_kommentar = alt[2] if kommentar is None else kommentar
+        neu_gruppe = alt[3] if gruppe is None else gruppe.strip()
         with self.v:
-            if not neu_status and neu_note is None and not neu_kommentar:
+            if not neu_status and neu_note is None and not neu_kommentar and not neu_gruppe:
                 self.v.execute("DELETE FROM teilnahme WHERE arbeit_id = ? AND schueler_id = ?", (arbeit_id, schueler_id))
             else:
-                self.v.execute("INSERT INTO teilnahme (arbeit_id, schueler_id, status, note_manuell, kommentar) "
-                               "VALUES (?, ?, ?, ?, ?) ON CONFLICT (arbeit_id, schueler_id) DO UPDATE SET "
+                self.v.execute("INSERT INTO teilnahme (arbeit_id, schueler_id, status, note_manuell, kommentar, gruppe) "
+                               "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (arbeit_id, schueler_id) DO UPDATE SET "
                                "status = excluded.status, note_manuell = excluded.note_manuell, "
-                               "kommentar = excluded.kommentar",
-                               (arbeit_id, schueler_id, neu_status, neu_note, neu_kommentar))
+                               "kommentar = excluded.kommentar, gruppe = excluded.gruppe",
+                               (arbeit_id, schueler_id, neu_status, neu_note, neu_kommentar, neu_gruppe))
 
     # ---- Auswertung ----------------------------------------------------------------------------
     def ergebnisse(self, arbeit_id: int) -> list[Ergebnis]:
@@ -291,7 +296,7 @@ class Arbeiten:
                 "SELECT p.aufgabe_id, p.schueler_id, p.punkte FROM punkte p JOIN aufgabe a ON a.id = p.aufgabe_id "
                 "WHERE a.arbeit_id = ?", (arbeit_id,))}
         teilnahme = {z[0]: z[1:] for z in self.v.execute(
-            "SELECT schueler_id, status, note_manuell, kommentar FROM teilnahme WHERE arbeit_id = ?", (arbeit_id,))}
+            "SELECT schueler_id, status, note_manuell, kommentar, gruppe FROM teilnahme WHERE arbeit_id = ?", (arbeit_id,))}
         ergebnisse = []
         for m in self.sd.mitglieder(a.lerngruppe_id):
             sid = m.schueler.id
@@ -299,12 +304,12 @@ class Arbeiten:
             eingetragen = [w for w in werte.values() if w is not None]
             summe = sum(eingetragen) if eingetragen else None
             berechnet = a.schluessel.note(summe, maximum) if summe is not None and maximum > 0 else None
-            status, manuell, kommentar = teilnahme.get(sid, ("", None, ""))
+            status, manuell, kommentar, gruppe = teilnahme.get(sid, ("", None, "", ""))
             ergebnisse.append(Ergebnis(
                 mitglied=m, punkte=werte, summe=summe, note_berechnet=berechnet,
                 note_manuell=Note.lies(manuell) if manuell else None, status=status, kommentar=kommentar,
                 erwartet=m.aktiv_am(a.datum),
-                unvollstaendig=bool(eingetragen) and len(eingetragen) < len(aufgaben)))
+                unvollstaendig=bool(eingetragen) and len(eingetragen) < len(aufgaben), gruppe=gruppe))
         return ergebnisse
 
     def notenspiegel(self, arbeit_id: int, ergebnisse: list[Ergebnis] | None = None) -> Notenspiegel:

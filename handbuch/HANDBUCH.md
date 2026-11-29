@@ -287,11 +287,22 @@ keine.
 ### Arbeiten aus Kursarbeit-digital
 
 Digitale Kursarbeiten korrigierst du im Programm „Kursarbeit-digital“. Es speichert für die Notenverwaltung eine
-Datei mit Aufgaben, Erwartungshorizont, Musterlösung und den **Punkten jeder Person**. So liest du sie ein:
-Lerngruppe öffnen → Klassenarbeiten → „**KI-Vorlage …**“ → zweiter Reiter → „**Datei öffnen …**“ → „Als neue Arbeit
-anlegen“. Das Datum der Arbeit wird übernommen. Zugeordnet wird über Nachname und Vorname. Wer nicht gefunden wird,
-steht in der Meldung über der Vorschau und bekommt keine Punkte. Wer gefehlt hat, bekommt den Vermerk „fehlt“.
-Noten und Rückmeldebögen entstehen wie immer hier; Bemerkungen aus der Korrektur bleiben im PDF für die Schüler:innen.
+Datei mit Aufgaben, Themen, Erwartungshorizont, Musterlösung und den **Punkten jeder Person**. Mit
+„**Digitale Arbeit einlesen …**“ im Reiter Klassenarbeiten wählst du die Datei. Im Reiter **„Personen zuordnen“**
+prüfst du dann, wer zu wem gehört:
+
+- **weiß** – der Name ist gleich,
+- **gelb** – ein ähnlicher Name wurde gefunden (z. B. ohne zweiten Vornamen, „Boehm“ statt „Böhm“, nur Vorname,
+  Vor- und Nachname vertauscht) – bitte prüfen,
+- **rot** – niemand gefunden; wähle die Person in der Liste aus oder lass „nicht übernehmen“ stehen.
+
+![Digitale Arbeit einlesen: Reiter „Personen zuordnen“ ①, Zuordnung je Zeile ②, Zusammenfassung ③](bilder/13b_digital_zuordnen.png)
+
+Jede Zeile kannst du ändern. Eine Person kann nicht doppelt gewählt werden. Unter der Tabelle steht, wer aus der
+Lerngruppe kein Ergebnis in der Datei hat. Mit „Als neue Arbeit anlegen“ entsteht die Arbeit samt Datum, Punkten und
+dem Vermerk „fehlt“. Noten und Rückmeldebögen entstehen wie immer hier. Bei einer **Parallelarbeit** (Gruppe A/B) wird
+die Gruppe je Person gespeichert: Der Rückmeldebogen zeigt dann nur den Erwartungshorizont der eigenen Gruppe und
+„Gruppe A“ neben der Klasse. Bemerkungen aus der Korrektur bleiben im PDF für die Schüler:innen.
 
 <!-- seitenumbruch -->
 

@@ -8,9 +8,11 @@ from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
-from PySide6.QtGui import QFont, QGuiApplication
+from PySide6.QtCore import QTimer
+from PySide6.QtGui import QBrush, QColor, QFont, QGuiApplication
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QComboBox,
     QDialog,
     QDoubleSpinBox,
     QFileDialog,
@@ -29,7 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 from notenverwaltung.modell.arbeiten import Arbeit, ArbeitFehler, Arbeiten
-from notenverwaltung.modell.ki import MAX_LAENGE, KiArbeit, KiFehler, lies_antwort, ordne_zu, prompt_vorlage
+from notenverwaltung.modell.ki import MAX_LAENGE, KiArbeit, KiFehler, lies_antwort, prompt_vorlage, schlage_zuordnung_vor
 from notenverwaltung.modell.noten import zahl_text
 from notenverwaltung.modell.stammdaten import Lerngruppe, Schuljahr
 from notenverwaltung.ui.bausteine import Datumsfeld, Hinweis, frage
@@ -37,13 +39,15 @@ from notenverwaltung.ui.bausteine import Datumsfeld, Hinweis, frage
 
 class KiDialog(QDialog):
     def __init__(self, ar: Arbeiten, jahr: Schuljahr, gruppe: Lerngruppe, arbeit: Arbeit | None = None,
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, digital: bool = False) -> None:
+        """digital=True: gleich „Datei öffnen …“ für eine Arbeit aus Kursarbeit-digital."""
         super().__init__(parent)
         self.ar, self.jahr, self.gruppe, self.arbeit = ar, jahr, gruppe, arbeit
         self.ergebnis: Arbeit | None = None
         self.ki: KiArbeit | None = None
-        self.setWindowTitle("KI-Vorlage für eine Arbeit")
-        self.resize(820, 680)
+        self.mitglieder = ar.sd.mitglieder(gruppe.id)
+        self.setWindowTitle("Digitale Arbeit einlesen" if digital else "KI-Vorlage für eine Arbeit")
+        self.resize(900, 720)
 
         # ---- Reiter 1: Prompt
         self.art_bewerten = QRadioButton("Ich habe eine fertige Arbeit – bitte Bepunktung und Musterlösung vorschlagen")
@@ -111,7 +115,22 @@ class KiDialog(QDialog):
         l2.addLayout(z_datei)
         l2.addWidget(self.antwort, 2)
         l2.addWidget(self.meldung)
-        l2.addWidget(self.vorschau, 3)
+        # Personen aus Kursarbeit-digital: Zuordnung prüfen und ändern
+        self.personen = QTableWidget(0, 4)
+        self.personen.setHorizontalHeaderLabels(["In der Datei", "Hinweis", "Punkte", "Person in dieser Lerngruppe"])
+        self.personen.verticalHeader().setVisible(False)
+        self.personen.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.personen_hinweis = Hinweis()
+        p_seite = QWidget()
+        lp = QVBoxLayout(p_seite)
+        lp.setContentsMargins(0, 0, 0, 0)
+        lp.addWidget(self.personen_hinweis)
+        lp.addWidget(self.personen, 1)
+        self.unterreiter = QTabWidget()
+        self.unterreiter.addTab(self.vorschau, "Aufgaben")
+        self.unterreiter.addTab(p_seite, "Personen zuordnen")
+        self.unterreiter.setTabVisible(1, False)
+        l2.addWidget(self.unterreiter, 3)
         unten = QHBoxLayout()
         unten.addWidget(QLabel("Geschrieben am:"))
         unten.addWidget(self.datum)
@@ -133,6 +152,9 @@ class KiDialog(QDialog):
         lay.addLayout(z)
         self._prompt()
         self._pruefen()
+        if digital:
+            self.reiter.setCurrentIndex(1)
+            QTimer.singleShot(0, self._datei)
 
     def _prompt(self, *_) -> None:
         self.prompt.setPlainText(prompt_vorlage(self.gruppe.fach, self.gruppe.jahrgang, self.punkte.value() or None,
@@ -179,16 +201,78 @@ class KiDialog(QDialog):
                         + (" · mit Musterlösung" if self.ki.musterloesung else ""))
                 art = "ok"
                 if self.ki.ergebnisse:
-                    zu, fehlt = ordne_zu(self.ki.ergebnisse, self.ar.sd.mitglieder(self.gruppe.id))
-                    text += f" · Punkte für {len(self.ki.ergebnisse)} Personen, {len(zu)} in dieser Lerngruppe gefunden"
-                    if fehlt:
-                        art = "warnung"
-                        text += " – nicht gefunden (werden nicht übernommen): " + ", ".join(e.name for e in fehlt)
+                    text += f" · Punkte für {len(self.ki.ergebnisse)} Personen – Zuordnung im Reiter „Personen zuordnen“ prüfen"
                 if self.ki.datum and self.jahr.enthaelt(self.ki.datum):
                     self.datum.setze(self.ki.datum)
                 self.meldung.setze(text, art)
+        self._personen_fuellen()
         self.k_neu.setEnabled(self.ki is not None)
         self.k_uebernehmen.setEnabled(self.ki is not None)
+
+    # ---- Personen zuordnen
+    FARBE = {"sicher": None, "vorschlag": "#fff3c4", "offen": "#fbd9d3"}
+
+    def _personen_fuellen(self) -> None:
+        ergebnisse = self.ki.ergebnisse if self.ki else []
+        self.personen.setRowCount(0)
+        self.unterreiter.setTabVisible(1, bool(ergebnisse))
+        if not ergebnisse:
+            return
+        vorschlaege = schlage_zuordnung_vor(ergebnisse, self.mitglieder)
+        self.personen.setRowCount(len(vorschlaege))
+        self._zeilen_ergebnis = []
+        for r, (e, m, art) in enumerate(vorschlaege):
+            self._zeilen_ergebnis.append(e)
+            summe = sum(w for w in e.punkte if w is not None)
+            name = QTableWidgetItem(e.name + (f" ({e.klasse})" if e.klasse else "") + (f" · Gruppe {e.gruppe}" if e.gruppe else ""))
+            hinweis = QTableWidgetItem({"sicher": "Name gleich", "vorschlag": "ähnlicher Name – bitte prüfen",
+                                        "offen": "nicht gefunden – bitte wählen"}[art]
+                                       + (f" · {e.namenshinweis}" if e.namenshinweis else ""))
+            punkte = QTableWidgetItem("fehlt" if e.status == "fehlt" else zahl_text(summe))
+            for c, it in enumerate((name, hinweis, punkte)):
+                if self.FARBE[art]:
+                    it.setBackground(QBrush(QColor(self.FARBE[art])))
+                self.personen.setItem(r, c, it)
+            wahl = QComboBox()
+            wahl.addItem("– nicht übernehmen –", None)
+            for mm in self.mitglieder:
+                wahl.addItem(f"{mm.schueler.nachname}, {mm.schueler.vorname} ({mm.klasse})", mm.schueler.id)
+            if m is not None:
+                wahl.setCurrentIndex(wahl.findData(m.schueler.id))
+            wahl.currentIndexChanged.connect(self._zuordnung_geaendert)
+            self.personen.setCellWidget(r, 3, wahl)
+        self.personen.resizeColumnsToContents()
+        self.personen.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        if any(a != "sicher" for _, _, a in vorschlaege):
+            self.unterreiter.setCurrentIndex(1)
+        self._zuordnung_geaendert()
+
+    def zuordnung(self) -> list[tuple]:
+        """[(ergebnis, schueler_id oder None)] wie in der Tabelle gewählt."""
+        if not self.ki or not self.ki.ergebnisse:
+            return []
+        return [(e, self.personen.cellWidget(r, 3).currentData()) for r, e in enumerate(self._zeilen_ergebnis)]
+
+    def _zuordnung_geaendert(self, *_) -> None:
+        z = self.zuordnung()
+        gewaehlt = [sid for _, sid in z if sid is not None]
+        doppelt = {sid for sid in gewaehlt if gewaehlt.count(sid) > 1}
+        ohne = sum(1 for _, sid in z if sid is None)
+        nicht_in_datei = [m for m in self.mitglieder if m.schueler.id not in gewaehlt]
+        if doppelt:
+            namen = [f"{m.schueler.nachname}, {m.schueler.vorname}" for m in self.mitglieder if m.schueler.id in doppelt]
+            self.personen_hinweis.setze("Doppelt zugeordnet: " + "; ".join(namen) + " – bitte korrigieren.", "fehler")
+        else:
+            text = f"{len(gewaehlt)} von {len(z)} Personen zugeordnet"
+            if ohne:
+                text += f", {ohne} " + ("wird" if ohne == 1 else "werden") + " nicht übernommen"
+            if nicht_in_datei:
+                text += (" · ohne Ergebnis in der Datei: "
+                         + "; ".join(f"{m.schueler.nachname}, {m.schueler.vorname}" for m in nicht_in_datei))
+            self.personen_hinweis.setze(text + ". Gelb = ähnlicher Name, rot = nicht gefunden.",
+                                        "warnung" if ohne else "ok")
+        self.k_neu.setEnabled(self.ki is not None and not doppelt)
+        self.k_uebernehmen.setEnabled(self.ki is not None and not doppelt)
 
     def _zeilen(self, vorhanden: list | None = None) -> list[tuple]:
         """Aufgaben der KI; vorhandene Aufgaben werden der Reihe nach weiterverwendet (Punkte bleiben erhalten)."""
@@ -196,8 +280,19 @@ class KiDialog(QDialog):
         return [(alt[i].id if i < len(alt) else None, a.bezeichnung, a.punkte, a.thema, a.erwartung)
                 for i, a in enumerate(self.ki.aufgaben)]
 
+    def _zuordnung_ok(self) -> bool:
+        z = self.zuordnung()
+        gewaehlt = [sid for _, sid in z if sid is not None]
+        if len(gewaehlt) != len(set(gewaehlt)):
+            self.meldung.setze("Eine Person ist doppelt zugeordnet – Reiter „Personen zuordnen“.", "fehler")
+            return False
+        ohne = [e.name for e, sid in z if sid is None]
+        return not ohne or frage(self, "Nicht zugeordnet",
+                                 f"Für {len(ohne)} Person(en) aus der Datei ist niemand gewählt; ihre Punkte werden nicht "
+                                 "übernommen:\n" + "\n".join(ohne) + "\n\nTrotzdem fortfahren?", ja="Fortfahren")
+
     def _neu(self) -> None:
-        if self.ki is None:
+        if self.ki is None or not self._zuordnung_ok():
             return
         try:
             a = self.ar.lege_arbeit_an(self.gruppe.id, self.ki.titel or self.ar.titel_vorschlag(self.gruppe.id),
@@ -212,7 +307,7 @@ class KiDialog(QDialog):
         self.accept()
 
     def _uebernehmen(self) -> None:
-        if self.ki is None or self.arbeit is None:
+        if self.ki is None or self.arbeit is None or not self._zuordnung_ok():
             return
         alt = self.ar.aufgaben(self.arbeit.id)
         if len(alt) > len(self.ki.aufgaben) and not frage(
@@ -237,11 +332,12 @@ class KiDialog(QDialog):
         if not self.ki or not self.ki.ergebnisse:
             return
         aufgaben = self.ar.aufgaben(arbeit_id)       # gleiche Reihenfolge wie in der Datei
-        zu, _ = ordne_zu(self.ki.ergebnisse, self.ar.sd.mitglieder(self.gruppe.id))
-        for e, m in zu:
-            sid = m.schueler.id
+        for e, sid in self.zuordnung():
+            if sid is None:
+                continue
             for aufgabe, wert in zip(aufgaben, e.punkte):
                 if wert is not None:
                     self.ar.setze_punkte(aufgabe.id, sid, wert)
-            if e.status == "fehlt":
-                self.ar.setze_teilnahme(arbeit_id, sid, status="fehlt")
+            if e.status == "fehlt" or e.gruppe:
+                self.ar.setze_teilnahme(arbeit_id, sid, status="fehlt" if e.status == "fehlt" else None,
+                                        gruppe=e.gruppe or None)

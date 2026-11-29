@@ -386,6 +386,10 @@ class ArbeitenTab(QWidget):
         self.k_ki = QPushButton("KI-Vorlage …")
         self.k_ki.setToolTip("Bepunktung, Erwartungshorizont und Musterlösung mit einem KI-Werkzeug deiner Wahl vorbereiten")
         self.k_ki.clicked.connect(self.ki_vorlage)
+        self.k_digital = QPushButton("Digitale Arbeit einlesen …")
+        self.k_digital.setToolTip("Datei aus Kursarbeit-digital: Aufgaben, Erwartungshorizont, Musterlösung und Punkte "
+                                  "je Person – Namen werden zugeordnet und können geändert werden")
+        self.k_digital.clicked.connect(self.digital_einlesen)
         self.k_bearbeiten = QPushButton("Aufgaben und Einstellungen …")
         self.k_bearbeiten.clicked.connect(self.bearbeiten)
         self.k_loeschen = QPushButton("Löschen")
@@ -409,6 +413,7 @@ class ArbeitenTab(QWidget):
         oben.addWidget(self.k_rueckmeldung)
         oben.addWidget(self.k_uebersicht)
         oben.addStretch(1)
+        oben.addWidget(self.k_digital)
         oben.addWidget(self.k_ki)
         oben.addWidget(self.k_neu)
 
@@ -644,6 +649,14 @@ class ArbeitenTab(QWidget):
         a = self.aktuelle_arbeit()
         if a and ArbeitDialog(self.ar, self.jahr, self.gruppe, a, self).exec():
             self.zeige(self.sd, self.jahr, self.gruppe, a.id)
+            self.geaendert.emit()
+
+    def digital_einlesen(self) -> None:
+        from notenverwaltung.ui.ki_dialog import KiDialog
+
+        d = KiDialog(self.ar, self.jahr, self.gruppe, None, self, digital=True)
+        if d.exec() and d.ergebnis:
+            self.zeige(self.sd, self.jahr, self.gruppe, d.ergebnis.id)
             self.geaendert.emit()
 
     def ki_vorlage(self) -> None:

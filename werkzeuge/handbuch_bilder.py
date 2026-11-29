@@ -332,6 +332,30 @@ def main(filter_: str = "") -> int:
     kd.show()
     foto("13_ki_vorlage", kd, filter_=F)
     kd.close()
+    # Digitale Arbeit einlesen: Personen zuordnen (erfundene Namen der Beispielgruppe, absichtlich abweichend geschrieben)
+    import json as _json
+    mg = ar.sd.mitglieder(b["d82"].id)
+    s0, s1, s2 = (m.schueler for m in mg[:3])
+    datei = {"format": "notenverwaltung-arbeit-2", "titel": "Klassenarbeit: Automaten", "datum": jahr.beginn.isoformat(),
+             "aufgaben": [{"bezeichnung": "1a", "punkte": 3, "thema": "Zustände", "erwartung": "…"},
+                          {"bezeichnung": "b", "punkte": 2, "thema": "Startzustand", "erwartung": "…"}],
+             "ergebnisse": [{"nachname": s0.nachname, "vorname": s0.vorname, "punkte": [3, 2], "gruppe": "A",
+                             "namenshinweis": f"Moodle: {s0.vorname} {s0.nachname}"},
+                            {"nachname": "", "vorname": s1.vorname, "punkte": [2, 1], "gruppe": "B",
+                             "namenshinweis": f"Moodle: {s1.vorname}"},
+                            {"nachname": s2.vorname, "vorname": s2.nachname, "punkte": [1, 2], "gruppe": "A",
+                             "namenshinweis": f"Moodle: {s2.nachname} {s2.vorname}"},
+                            {"nachname": "Neu", "vorname": "Kim", "punkte": [3, 0], "gruppe": "B",
+                             "namenshinweis": "Moodle: Kim Neu"}]}
+    kd = KiDialog(ar, jahr, b["d82"], parent=f, digital=False)
+    kd.setWindowTitle("Digitale Arbeit einlesen")
+    kd.reiter.setCurrentIndex(1)
+    kd.antwort.setPlainText(_json.dumps(datei))
+    kd.resize(1000, 700)
+    kd.show()
+    foto("13b_digital_zuordnen", kd, [(kd.unterreiter.tabBar(), "1"), (kd.personen, "2"), (kd.personen_hinweis, "3")],
+         filter_=F)
+    kd.close()
     from notenverwaltung.ui.druck import DruckDialog
 
     dd = DruckDialog(ar, a1, f)

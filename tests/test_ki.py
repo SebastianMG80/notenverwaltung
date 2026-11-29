@@ -129,7 +129,7 @@ def test_format2_lesen():
     ({"punkte": [1]}, "einem Wert je Aufgabe"),
     ({"punkte": [5, 1]}, "höchstens 2"),
     ({"status": "krank"}, "unbekannter Status"),
-    ({"nachname": ""}, "keinen Nachnamen"),
+    ({"nachname": "", "vorname": ""}, "keinen Namen"),
 ])
 def test_format2_fehler(aenderung, meldung):
     d = json.loads(json.dumps(FORMAT2))
@@ -153,14 +153,17 @@ def test_format1_ohne_ergebnisse_unveraendert():
     assert k.ergebnisse == [] and k.datum is None
 
 
-def test_dialog_format2_traegt_punkte_ein(umgebung):
-    from notenverwaltung.ui.ki_dialog import KiDialog
+def test_dialog_format2_traegt_punkte_ein(umgebung, monkeypatch):
+    from notenverwaltung.ui import ki_dialog
 
     ar, jahr, g, sid = umgebung
-    d = KiDialog(ar, jahr, g)
+    d = ki_dialog.KiDialog(ar, jahr, g)
     d.antwort.setPlainText(json.dumps(FORMAT2))
-    assert "1 in dieser Lerngruppe gefunden" in d.meldung.text() and "Erfunden, Ella" in d.meldung.text()
+    assert d.unterreiter.isTabVisible(1) and d.personen.rowCount() == 2
+    assert [x for _, x in d.zuordnung()] == [sid, None]          # „muster, HANS“ sicher, „Erfunden, Ella“ offen
+    assert "1 von 2 Personen zugeordnet" in d.personen_hinweis.text()
     assert d.datum.wert() == date(2026, 11, 20)
+    monkeypatch.setattr(ki_dialog, "frage", lambda *x, **k: True)   # „nicht zugeordnet – trotzdem fortfahren?“
     d._neu()
     e = ar.ergebnisse(d.ergebnis.id)[0]
     assert e.summe == 4.5 and e.mitglied.schueler.id == sid
@@ -171,9 +174,103 @@ def test_dialog_format2_fehlt(umgebung):
 
     ar, jahr, g, sid = umgebung
     d2 = json.loads(json.dumps(FORMAT2))
-    d2["ergebnisse"][0].update(status="fehlt", punkte=[])
+    d2["ergebnisse"] = [dict(d2["ergebnisse"][0], status="fehlt", punkte=[])]
     d = KiDialog(ar, jahr, g)
     d.antwort.setPlainText(json.dumps(d2))
     d._neu()
     e = ar.ergebnisse(d.ergebnis.id)[0]
     assert e.status == "fehlt" and e.summe is None
+
+
+@pytest.fixture
+def klasse(app, tmp_path, schnelle_kdf):
+    """Lerngruppe mit Namen, die in Dateien gern abweichend geschrieben werden."""
+    db, _ = Datenbank.neu(tmp_path / "k2", "Testpasswort1")
+    sd = Stammdaten(db.verbindung)
+    jahr = sd.lege_schuljahr_an("2026/27", date(2026, 8, 1), date(2027, 2, 1), date(2027, 7, 31))
+    g = sd.lege_lerngruppe_an(Lerngruppe(0, jahr.id, "IF9", "Informatik", "kurs", 9, "IF", ""))
+    namen = [("von Thiel", "Anna-Lena Marie"), ("Yılmaz", "Emre"), ("Böhm", "Clara"), ("Böhm", "Jonas"),
+             ("Petersen", "Jonte"), ("Graf", "Ole")]
+    ids = {f"{n}, {v}": sd.lege_schueler_an(jahr.id, n, v, "9a").id for n, v in namen}
+    sd.fuege_hinzu(g.id, list(ids.values()))
+    yield Arbeiten(db.verbindung), jahr, g, ids
+    db.schliessen(speichern=False)
+
+
+def test_zuordnung_vorschlaege(klasse):
+    from notenverwaltung.modell.ki import KiErgebnis, schlage_zuordnung_vor
+
+    ar, jahr, g, ids = klasse
+    E = lambda n, v: KiErgebnis(n, v, "9a")
+    erg = schlage_zuordnung_vor([E("Graf", "Ole"), E("Thiel", "Anna Lena"), E("Boehm", "Clara"), E("", "Jonte"),
+                                 E("Emre", "Yılmaz"), E("Böhm", ""), E("Unbekannt", "Kim")], ar.sd.mitglieder(g.id))
+    art = {e.name: (m and f"{m.schueler.nachname}, {m.schueler.vorname}", a) for e, m, a in erg}
+    assert art["Graf, Ole"] == ("Graf, Ole", "sicher")
+    assert art["Thiel, Anna Lena"] == ("von Thiel, Anna-Lena Marie", "vorschlag")   # Teilchen, Bindestrich, 2. Vorname
+    assert art["Boehm, Clara"] == ("Böhm, Clara", "vorschlag")                      # oe statt ö
+    assert art["Jonte"] == ("Petersen, Jonte", "vorschlag")                         # Nachname fehlt
+    assert art["Emre, Yılmaz"] == ("Yılmaz, Emre", "vorschlag")                     # vertauscht
+    assert art["Böhm"] == (None, "offen")                                            # zwei Böhms → nicht raten
+    assert art["Unbekannt, Kim"] == (None, "offen")
+
+
+def test_dialog_zuordnung_von_hand(klasse, monkeypatch):
+    from notenverwaltung.ui import ki_dialog
+
+    ar, jahr, g, ids = klasse
+    d2 = json.loads(json.dumps(FORMAT2))
+    d2["ergebnisse"] = [{"nachname": "", "vorname": "Clara", "punkte": [2, 3], "namenshinweis": "Moodle: Clara B."},
+                        {"nachname": "Graf", "vorname": "Ole", "punkte": [1, 1]}]
+    d = ki_dialog.KiDialog(ar, jahr, g)
+    d.antwort.setPlainText(json.dumps(d2))
+    assert d.unterreiter.currentIndex() == 1 and "Moodle: Clara B." in d.personen.item(0, 1).text()
+    wahl = d.personen.cellWidget(0, 3)
+    assert wahl.currentData() == ids["Böhm, Clara"]                  # Vorschlag (einziger passender Vorname)
+    wahl.setCurrentIndex(wahl.findData(ids["Graf, Ole"]))            # versehentlich doppelt …
+    assert not d.k_neu.isEnabled() and "Doppelt" in d.personen_hinweis.text()
+    wahl.setCurrentIndex(wahl.findData(ids["Böhm, Jonas"]))          # … von Hand richtig gestellt
+    assert d.k_neu.isEnabled()
+    d._neu()
+    summen = {f"{e.mitglied.schueler.nachname}, {e.mitglied.schueler.vorname}": e.summe for e in ar.ergebnisse(d.ergebnis.id)}
+    assert summen["Böhm, Jonas"] == 5 and summen["Graf, Ole"] == 2 and summen["Böhm, Clara"] is None
+
+
+def test_digital_einlesen_oeffnet_datei(umgebung, monkeypatch, tmp_path):
+    from PySide6.QtWidgets import QApplication
+
+    from notenverwaltung.ui import ki_dialog
+
+    ar, jahr, g, sid = umgebung
+    pfad = tmp_path / "export.json"
+    pfad.write_text(json.dumps(FORMAT2))
+    monkeypatch.setattr(ki_dialog.QFileDialog, "getOpenFileName", staticmethod(lambda *a, **k: (str(pfad), "")))
+    d = ki_dialog.KiDialog(ar, jahr, g, digital=True)
+    QApplication.processEvents()
+    assert d.windowTitle() == "Digitale Arbeit einlesen" and d.reiter.currentIndex() == 1 and d.ki is not None
+
+
+def test_gruppe_und_rueckmeldebogen(klasse, tmp_path):
+    """Parallelarbeit: Gruppe je Person wird gespeichert; der Rückmeldebogen zeigt nur den Horizont der eigenen Gruppe."""
+    import subprocess
+
+    from notenverwaltung.ausgabe.rueckmeldebogen import Rueckmeldebogen, erwartung_fuer
+    from notenverwaltung.ausgabe.seite import als_pdf
+    from notenverwaltung.ui.ki_dialog import KiDialog
+
+    assert erwartung_fuer("Gruppe A: aaa\nGruppe B: bbb", "B") == "bbb"
+    assert erwartung_fuer("Gruppe A: aaa\nGruppe B: bbb", "") == "Gruppe A: aaa\nGruppe B: bbb"
+    assert erwartung_fuer("für alle", "A") == "für alle"
+    ar, jahr, g, ids = klasse
+    d2 = json.loads(json.dumps(FORMAT2))
+    d2["aufgaben"][0]["erwartung"] = "Gruppe A: Waschmaschine richtig\nGruppe B: Mikrowelle richtig"
+    d2["ergebnisse"] = [{"nachname": "Graf", "vorname": "Ole", "punkte": [2, 3], "gruppe": "B"},
+                        {"nachname": "Petersen", "vorname": "Jonte", "punkte": [1, 3], "gruppe": "A"}]
+    d = KiDialog(ar, jahr, g)
+    d.antwort.setPlainText(json.dumps(d2))
+    assert "Gruppe B" in d.personen.item(0, 0).text()
+    d._neu()
+    erg = {e.mitglied.schueler.nachname: e for e in ar.ergebnisse(d.ergebnis.id)}
+    assert erg["Graf"].gruppe == "B" and erg["Petersen"].gruppe == "A" and erg["Graf"].summe == 5
+    text = subprocess.run(["pdftotext", "-enc", "UTF-8", str(als_pdf(Rueckmeldebogen(ar, d.ergebnis, schueler_ids=[ids["Graf, Ole"]]),
+                                                                   tmp_path / "b.pdf")), "-"], capture_output=True, text=True).stdout
+    assert "Mikrowelle richtig" in text and "Waschmaschine" not in text and "Gruppe B" in text

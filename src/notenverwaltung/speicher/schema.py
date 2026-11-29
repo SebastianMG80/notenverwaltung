@@ -259,6 +259,11 @@ MIGRATIONEN: list[str] = [
     CREATE INDEX beobachtung_gruppe ON beobachtung (lerngruppe_id);
     CREATE INDEX erfassung_gruppe ON erfassung (lerngruppe_id, datum);
     """,
+    # 13: Gruppe (A, B …) je Person bei Parallelarbeiten – kommt aus Kursarbeit-digital; der Rückmeldebogen zeigt
+    # dann nur den Erwartungshorizont der eigenen Gruppe. Leer = keine Gruppe (wie bisher).
+    """
+    ALTER TABLE teilnahme ADD COLUMN gruppe TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONEN)
