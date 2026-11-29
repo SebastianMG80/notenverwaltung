@@ -1,15 +1,19 @@
-"""KI-Paket: Prompt-Vorlage kopieren, KI-Antwort einfügen, als Arbeit übernehmen."""
+"""KI-Paket: Prompt-Vorlage kopieren, KI-Antwort einfügen, als Arbeit übernehmen.
+
+Auch für Dateien aus Kursarbeit-digital (Format 2 mit Punkten je Person): „Datei öffnen …“."""
 
 from __future__ import annotations
 
 from dataclasses import replace
 from datetime import date
+from pathlib import Path
 
 from PySide6.QtGui import QFont, QGuiApplication
 from PySide6.QtWidgets import (
     QButtonGroup,
     QDialog,
     QDoubleSpinBox,
+    QFileDialog,
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
@@ -25,7 +29,7 @@ from PySide6.QtWidgets import (
 )
 
 from notenverwaltung.modell.arbeiten import Arbeit, ArbeitFehler, Arbeiten
-from notenverwaltung.modell.ki import KiArbeit, KiFehler, lies_antwort, prompt_vorlage
+from notenverwaltung.modell.ki import MAX_LAENGE, KiArbeit, KiFehler, lies_antwort, ordne_zu, prompt_vorlage
 from notenverwaltung.modell.noten import zahl_text
 from notenverwaltung.modell.stammdaten import Lerngruppe, Schuljahr
 from notenverwaltung.ui.bausteine import Datumsfeld, Hinweis, frage
@@ -96,8 +100,15 @@ class KiDialog(QDialog):
         self.k_uebernehmen = QPushButton(f"In „{arbeit.titel}“ übernehmen" if arbeit else "In aktuelle Arbeit übernehmen")
         self.k_uebernehmen.setVisible(arbeit is not None)
         self.k_uebernehmen.clicked.connect(self._uebernehmen)
+        datei = QPushButton("Datei öffnen …")
+        datei.setToolTip("Datei aus Kursarbeit-digital (mit Punkten je Person) oder eine gespeicherte KI-Antwort")
+        datei.clicked.connect(self._datei)
         r2 = QWidget()
         l2 = QVBoxLayout(r2)
+        z_datei = QHBoxLayout()
+        z_datei.addWidget(QLabel("Antwort der KI einfügen – oder eine Datei aus Kursarbeit-digital öffnen:"), 1)
+        z_datei.addWidget(datei)
+        l2.addLayout(z_datei)
         l2.addWidget(self.antwort, 2)
         l2.addWidget(self.meldung)
         l2.addWidget(self.vorschau, 3)
@@ -132,6 +143,20 @@ class KiDialog(QDialog):
         QGuiApplication.clipboard().setText(self.prompt.toPlainText())
         self.kopiert.setze("Kopiert. Jetzt im KI-Werkzeug einfügen und deine Arbeit darunter setzen.", "ok")
 
+    def _datei(self) -> None:
+        pfad = QFileDialog.getOpenFileName(self, "Datei öffnen", str(Path.home()), "JSON (*.json);;Alle Dateien (*)")[0]
+        if not pfad:
+            return
+        try:
+            if Path(pfad).stat().st_size > MAX_LAENGE:
+                raise OSError("Die Datei ist zu groß.")
+            text = Path(pfad).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            self.meldung.setze(f"Datei nicht lesbar: {e}", "fehler")
+            return
+        self.reiter.setCurrentIndex(1)
+        self.antwort.setPlainText(text)
+
     def _pruefen(self) -> None:
         text = self.antwort.toPlainText()
         self.ki = None
@@ -150,8 +175,18 @@ class KiDialog(QDialog):
                         self.vorschau.setItem(r, c, QTableWidgetItem(w))
                 self.vorschau.resizeColumnsToContents()
                 self.vorschau.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
-                self.meldung.setze(f"{len(self.ki.aufgaben)} Aufgaben, zusammen {zahl_text(self.ki.hoechstpunkte)} Punkte"
-                                   + (" · mit Musterlösung" if self.ki.musterloesung else ""), "ok")
+                text = (f"{len(self.ki.aufgaben)} Aufgaben, zusammen {zahl_text(self.ki.hoechstpunkte)} Punkte"
+                        + (" · mit Musterlösung" if self.ki.musterloesung else ""))
+                art = "ok"
+                if self.ki.ergebnisse:
+                    zu, fehlt = ordne_zu(self.ki.ergebnisse, self.ar.sd.mitglieder(self.gruppe.id))
+                    text += f" · Punkte für {len(self.ki.ergebnisse)} Personen, {len(zu)} in dieser Lerngruppe gefunden"
+                    if fehlt:
+                        art = "warnung"
+                        text += " – nicht gefunden (werden nicht übernommen): " + ", ".join(e.name for e in fehlt)
+                if self.ki.datum and self.jahr.enthaelt(self.ki.datum):
+                    self.datum.setze(self.ki.datum)
+                self.meldung.setze(text, art)
         self.k_neu.setEnabled(self.ki is not None)
         self.k_uebernehmen.setEnabled(self.ki is not None)
 
@@ -169,6 +204,7 @@ class KiDialog(QDialog):
                                        self.datum.wert(), thema=self.ki.thema)
             self.ar.setze_aufgaben(a.id, self._zeilen())
             self.ar.aendere_arbeit(replace(self.ar.arbeit(a.id), musterloesung=self.ki.musterloesung))
+            self._ergebnisse_eintragen(a.id)
         except ArbeitFehler as e:
             self.meldung.setze(str(e), "fehler")
             return
@@ -189,8 +225,22 @@ class KiDialog(QDialog):
             neu = replace(self.ar.arbeit(self.arbeit.id), musterloesung=self.ki.musterloesung or self.arbeit.musterloesung,
                           thema=self.arbeit.thema or self.ki.thema)
             self.ar.aendere_arbeit(neu)
+            self._ergebnisse_eintragen(self.arbeit.id)
         except ArbeitFehler as e:
             self.meldung.setze(str(e), "fehler")
             return
         self.ergebnis = self.ar.arbeit(self.arbeit.id)
         self.accept()
+
+    def _ergebnisse_eintragen(self, arbeit_id: int) -> None:
+        """Punkte je Person aus Kursarbeit-digital übernehmen (vorhandene Werte dieser Aufgaben werden überschrieben)."""
+        if not self.ki or not self.ki.ergebnisse:
+            return
+        aufgaben = {x.bezeichnung: x.id for x in self.ar.aufgaben(arbeit_id)}
+        zu, _ = ordne_zu(self.ki.ergebnisse, self.ar.sd.mitglieder(self.gruppe.id))
+        for e, m in zu:
+            sid = m.schueler.id
+            for bez, wert in e.punkte.items():
+                self.ar.setze_punkte(aufgaben[bez], sid, wert)
+            if e.status == "fehlt":
+                self.ar.setze_teilnahme(arbeit_id, sid, status="fehlt")

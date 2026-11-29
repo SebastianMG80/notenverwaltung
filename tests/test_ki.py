@@ -105,3 +105,65 @@ def test_dialog_konflikt_mit_punkten(umgebung):
     d._uebernehmen()
     assert "über der neuen" in d.meldung.text()
     assert ar.aufgaben(a.id)[0].max_punkte == 10    # nichts verändert
+
+
+# ---- Format 2: Datei aus Kursarbeit-digital mit Punkten je Person -------------------------------
+FORMAT2 = {
+    "format": "notenverwaltung-arbeit-2", "quelle": "Kursarbeit-digital", "titel": "1. Kursarbeit", "thema": "Schleifen",
+    "datum": "2026-11-20",
+    "aufgaben": [{"bezeichnung": "1a", "punkte": 2, "thema": "for", "erwartung": "…"},
+                 {"bezeichnung": "b", "punkte": 3, "thema": "while", "erwartung": "…"}],
+    "musterloesung": "Aufgabe 1a: …",
+    "ergebnisse": [{"nachname": "muster", "vorname": "HANS", "klasse": "9.1", "status": "", "punkte": {"1a": 1.5, "b": 3}},
+                   {"nachname": "Erfunden", "vorname": "Ella", "status": "", "punkte": {"1a": 2}}],
+}
+
+
+def test_format2_lesen():
+    k = lies_antwort(json.dumps(FORMAT2))
+    assert k.datum == date(2026, 11, 20) and len(k.ergebnisse) == 2
+    assert k.ergebnisse[0].punkte == {"1a": 1.5, "b": 3}
+
+
+@pytest.mark.parametrize("aenderung,meldung", [
+    ({"punkte": {"2": 1}}, "gibt es nicht"),
+    ({"punkte": {"1a": 5}}, "höchstens 2"),
+    ({"status": "krank"}, "unbekannter Status"),
+    ({"nachname": ""}, "keinen Nachnamen"),
+])
+def test_format2_fehler(aenderung, meldung):
+    d = json.loads(json.dumps(FORMAT2))
+    d["ergebnisse"][0].update(aenderung)
+    with pytest.raises(KiFehler, match=meldung):
+        lies_antwort(json.dumps(d))
+
+
+def test_format1_ohne_ergebnisse_unveraendert():
+    k = lies_antwort(json.dumps(BEISPIEL))
+    assert k.ergebnisse == [] and k.datum is None
+
+
+def test_dialog_format2_traegt_punkte_ein(umgebung):
+    from notenverwaltung.ui.ki_dialog import KiDialog
+
+    ar, jahr, g, sid = umgebung
+    d = KiDialog(ar, jahr, g)
+    d.antwort.setPlainText(json.dumps(FORMAT2))
+    assert "1 in dieser Lerngruppe gefunden" in d.meldung.text() and "Erfunden, Ella" in d.meldung.text()
+    assert d.datum.wert() == date(2026, 11, 20)
+    d._neu()
+    e = ar.ergebnisse(d.ergebnis.id)[0]
+    assert e.summe == 4.5 and e.mitglied.schueler.id == sid
+
+
+def test_dialog_format2_fehlt(umgebung):
+    from notenverwaltung.ui.ki_dialog import KiDialog
+
+    ar, jahr, g, sid = umgebung
+    d2 = json.loads(json.dumps(FORMAT2))
+    d2["ergebnisse"][0].update(status="fehlt", punkte={})
+    d = KiDialog(ar, jahr, g)
+    d.antwort.setPlainText(json.dumps(d2))
+    d._neu()
+    e = ar.ergebnisse(d.ergebnis.id)[0]
+    assert e.status == "fehlt" and e.summe is None

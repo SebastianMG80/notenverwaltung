@@ -3,15 +3,21 @@
 Das Programm selbst nimmt keinen Kontakt zu einer KI auf (offline!). Die Lehrkraft kopiert die Vorlage
 zusammen mit ihrer Arbeit in ein KI-Werkzeug ihrer Wahl und fügt die Antwort hier wieder ein.
 Die Vorlage enthält keine Schülerdaten.
+
+Format 2 (`notenverwaltung-arbeit-2`) kommt nicht von einer KI, sondern vom lokalen Korrekturprogramm
+„Kursarbeit-digital“: zusätzlich Datum und Ergebnisse (Punkte je Person, Zuordnung über Nachname + Vorname).
 """
 
 from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
+from datetime import date
 
 FORMAT = "notenverwaltung-arbeit-1"
+FORMAT_ERGEBNISSE = "notenverwaltung-arbeit-2"
 MAX_LAENGE = 500_000
 
 
@@ -28,11 +34,27 @@ class KiAufgabe:
 
 
 @dataclass(frozen=True)
+class KiErgebnis:
+    """Punkte einer Person aus Kursarbeit-digital (Format 2)."""
+    nachname: str
+    vorname: str
+    klasse: str = ""
+    status: str = ""                                          # "" oder "fehlt"
+    punkte: dict[str, float] = field(default_factory=dict)    # Bezeichnung → Punkte
+
+    @property
+    def name(self) -> str:
+        return f"{self.nachname}, {self.vorname}"
+
+
+@dataclass(frozen=True)
 class KiArbeit:
     titel: str
     thema: str
     aufgaben: list[KiAufgabe] = field(default_factory=list)
     musterloesung: str = ""
+    datum: date | None = None
+    ergebnisse: list[KiErgebnis] = field(default_factory=list)
 
     @property
     def hoechstpunkte(self) -> float:
@@ -146,7 +168,7 @@ def lies_antwort(text: str) -> KiArbeit:
         raise KiFehler("Die Antwort ist zu tief verschachtelt.") from None
     if not isinstance(daten, dict):
         raise KiFehler("Die Antwort ist kein JSON-Objekt.")
-    if daten.get("format") not in (FORMAT, None):
+    if daten.get("format") not in (FORMAT, FORMAT_ERGEBNISSE, None):
         raise KiFehler(f"Unbekanntes Format „{daten.get('format')}“.")
     aufgaben_roh = daten.get("aufgaben")
     if not isinstance(aufgaben_roh, list) or not aufgaben_roh:
@@ -163,5 +185,61 @@ def lies_antwort(text: str) -> KiArbeit:
         aufgaben.append(KiAufgabe(bez, _zahl(a.get("punkte"), f"Aufgabe {bez}"),
                                   str(a.get("thema", "") or "").strip()[:200],
                                   str(a.get("erwartung", "") or "").strip()[:5000]))
+    bezeichnungen = {a.bezeichnung: a for a in aufgaben}
+    if len(bezeichnungen) != len(aufgaben):
+        raise KiFehler("Aufgabenbezeichnungen sind doppelt.")
+    datum = None
+    if daten.get("datum"):
+        try:
+            datum = date.fromisoformat(str(daten["datum"]))
+        except ValueError:
+            raise KiFehler(f"„{daten['datum']}“ ist kein Datum (JJJJ-MM-TT).") from None
     return KiArbeit(str(daten.get("titel", "") or "").strip()[:100], str(daten.get("thema", "") or "").strip()[:200],
-                    aufgaben, str(daten.get("musterloesung", "") or "").strip()[:100_000])
+                    aufgaben, str(daten.get("musterloesung", "") or "").strip()[:100_000], datum,
+                    _ergebnisse(daten.get("ergebnisse"), bezeichnungen))
+
+
+def _ergebnisse(roh, bezeichnungen: dict[str, KiAufgabe]) -> list[KiErgebnis]:
+    if roh is None:
+        return []
+    if not isinstance(roh, list) or len(roh) > 500:
+        raise KiFehler("„ergebnisse“ ist keine Liste (höchstens 500 Personen).")
+    erg = []
+    for i, e in enumerate(roh, 1):
+        if not isinstance(e, dict):
+            raise KiFehler(f"Ergebnis {i} ist kein Objekt.")
+        nach, vor = str(e.get("nachname", "") or "").strip()[:100], str(e.get("vorname", "") or "").strip()[:100]
+        if not nach:
+            raise KiFehler(f"Ergebnis {i} hat keinen Nachnamen.")
+        status = str(e.get("status", "") or "")
+        if status not in ("", "fehlt"):
+            raise KiFehler(f"{nach}, {vor}: unbekannter Status „{status}“.")
+        punkte = {}
+        for bez, wert in (e.get("punkte") or {}).items():
+            if bez not in bezeichnungen:
+                raise KiFehler(f"{nach}, {vor}: Aufgabe „{bez}“ gibt es nicht.")
+            z = _zahl(wert, f"{nach}, {vor}, Aufgabe {bez}")
+            if z > bezeichnungen[bez].punkte:
+                raise KiFehler(f"{nach}, {vor}: Aufgabe {bez} hat höchstens {bezeichnungen[bez].punkte:g} Punkte.")
+            punkte[bez] = z
+        erg.append(KiErgebnis(nach, vor, str(e.get("klasse", "") or "").strip()[:20], status, punkte))
+    return erg
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", s).strip()).casefold()
+
+
+def ordne_zu(ergebnisse: list[KiErgebnis], mitglieder: list) -> tuple[list[tuple[KiErgebnis, object]], list[KiErgebnis]]:
+    """Ergebnisse den Mitgliedern der Lerngruppe zuordnen (Nachname + Vorname, Groß-/Kleinschreibung egal).
+    Rückgabe: (zugeordnet [(ergebnis, mitglied)], nicht gefunden)."""
+    nach_name: dict[str, list] = {}
+    for m in mitglieder:
+        nach_name.setdefault(_norm(m.schueler.nachname) + "|" + _norm(m.schueler.vorname), []).append(m)
+    zu, fehlt = [], []
+    for e in ergebnisse:
+        treffer = nach_name.get(_norm(e.nachname) + "|" + _norm(e.vorname), [])
+        if len(treffer) > 1 and e.klasse:
+            treffer = [m for m in treffer if _norm(m.klasse) == _norm(e.klasse)] or treffer
+        (zu.append((e, treffer[0])) if len(treffer) == 1 else fehlt.append(e))
+    return zu, fehlt

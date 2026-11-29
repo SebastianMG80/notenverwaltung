@@ -284,6 +284,15 @@ Das Programm liest daraus Aufgaben, Punkte, Themen, Erwartungshorizont und Muste
 Das Programm selbst sendet nichts – du kopierst von Hand. **Gib der KI keine Schülerdaten**; die Vorlage enthält
 keine.
 
+### Arbeiten aus Kursarbeit-digital
+
+Digitale Kursarbeiten korrigierst du im Programm „Kursarbeit-digital“. Es speichert für die Notenverwaltung eine
+Datei mit Aufgaben, Erwartungshorizont, Musterlösung und den **Punkten jeder Person**. So liest du sie ein:
+Lerngruppe öffnen → Klassenarbeiten → „**KI-Vorlage …**“ → zweiter Reiter → „**Datei öffnen …**“ → „Als neue Arbeit
+anlegen“. Das Datum der Arbeit wird übernommen. Zugeordnet wird über Nachname und Vorname. Wer nicht gefunden wird,
+steht in der Meldung über der Vorschau und bekommt keine Punkte. Wer gefehlt hat, bekommt den Vermerk „fehlt“.
+Noten und Rückmeldebögen entstehen wie immer hier; Bemerkungen aus der Korrektur bleiben im PDF für die Schüler:innen.
+
 <!-- seitenumbruch -->
 
 ## 8 Rückmeldungen und Textbausteine
