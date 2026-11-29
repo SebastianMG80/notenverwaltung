@@ -114,20 +114,20 @@ FORMAT2 = {
     "aufgaben": [{"bezeichnung": "1a", "punkte": 2, "thema": "for", "erwartung": "…"},
                  {"bezeichnung": "b", "punkte": 3, "thema": "while", "erwartung": "…"}],
     "musterloesung": "Aufgabe 1a: …",
-    "ergebnisse": [{"nachname": "muster", "vorname": "HANS", "klasse": "9.1", "status": "", "punkte": {"1a": 1.5, "b": 3}},
-                   {"nachname": "Erfunden", "vorname": "Ella", "status": "", "punkte": {"1a": 2}}],
+    "ergebnisse": [{"nachname": "muster", "vorname": "HANS", "klasse": "9.1", "status": "", "punkte": [1.5, 3]},
+                   {"nachname": "Erfunden", "vorname": "Ella", "status": "", "punkte": [2, None]}],
 }
 
 
 def test_format2_lesen():
     k = lies_antwort(json.dumps(FORMAT2))
     assert k.datum == date(2026, 11, 20) and len(k.ergebnisse) == 2
-    assert k.ergebnisse[0].punkte == {"1a": 1.5, "b": 3}
+    assert k.ergebnisse[0].punkte == [1.5, 3]
 
 
 @pytest.mark.parametrize("aenderung,meldung", [
-    ({"punkte": {"2": 1}}, "gibt es nicht"),
-    ({"punkte": {"1a": 5}}, "höchstens 2"),
+    ({"punkte": [1]}, "einem Wert je Aufgabe"),
+    ({"punkte": [5, 1]}, "höchstens 2"),
     ({"status": "krank"}, "unbekannter Status"),
     ({"nachname": ""}, "keinen Nachnamen"),
 ])
@@ -136,6 +136,16 @@ def test_format2_fehler(aenderung, meldung):
     d["ergebnisse"][0].update(aenderung)
     with pytest.raises(KiFehler, match=meldung):
         lies_antwort(json.dumps(d))
+
+
+def test_format2_gleiche_bezeichnungen():
+    """„b“ kommt in einer Arbeit mehrfach vor (1b, 2b) – die Punkte gehen trotzdem an die richtige Aufgabe."""
+    d = json.loads(json.dumps(FORMAT2))
+    d["aufgaben"] += [{"bezeichnung": "2a", "punkte": 1}, {"bezeichnung": "b", "punkte": 4}]
+    for e in d["ergebnisse"]:
+        e["punkte"] = e["punkte"] + [None, 4] if len(e["punkte"]) == 2 else e["punkte"]
+    k = lies_antwort(json.dumps(d))
+    assert [a.bezeichnung for a in k.aufgaben] == ["1a", "b", "2a", "b"] and k.ergebnisse[0].punkte == [1.5, 3, None, 4]
 
 
 def test_format1_ohne_ergebnisse_unveraendert():
@@ -161,7 +171,7 @@ def test_dialog_format2_fehlt(umgebung):
 
     ar, jahr, g, sid = umgebung
     d2 = json.loads(json.dumps(FORMAT2))
-    d2["ergebnisse"][0].update(status="fehlt", punkte={})
+    d2["ergebnisse"][0].update(status="fehlt", punkte=[])
     d = KiDialog(ar, jahr, g)
     d.antwort.setPlainText(json.dumps(d2))
     d._neu()

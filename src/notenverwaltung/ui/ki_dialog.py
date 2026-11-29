@@ -236,11 +236,12 @@ class KiDialog(QDialog):
         """Punkte je Person aus Kursarbeit-digital übernehmen (vorhandene Werte dieser Aufgaben werden überschrieben)."""
         if not self.ki or not self.ki.ergebnisse:
             return
-        aufgaben = {x.bezeichnung: x.id for x in self.ar.aufgaben(arbeit_id)}
+        aufgaben = self.ar.aufgaben(arbeit_id)       # gleiche Reihenfolge wie in der Datei
         zu, _ = ordne_zu(self.ki.ergebnisse, self.ar.sd.mitglieder(self.gruppe.id))
         for e, m in zu:
             sid = m.schueler.id
-            for bez, wert in e.punkte.items():
-                self.ar.setze_punkte(aufgaben[bez], sid, wert)
+            for aufgabe, wert in zip(aufgaben, e.punkte):
+                if wert is not None:
+                    self.ar.setze_punkte(aufgabe.id, sid, wert)
             if e.status == "fehlt":
                 self.ar.setze_teilnahme(arbeit_id, sid, status="fehlt")

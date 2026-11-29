@@ -6,6 +6,8 @@ Die Vorlage enthält keine Schülerdaten.
 
 Format 2 (`notenverwaltung-arbeit-2`) kommt nicht von einer KI, sondern vom lokalen Korrekturprogramm
 „Kursarbeit-digital“: zusätzlich Datum und Ergebnisse (Punkte je Person, Zuordnung über Nachname + Vorname).
+Die Punkte stehen als Liste in der Reihenfolge der Aufgaben (null = leer) – Bezeichnungen wie „b“ kommen in einer
+Arbeit mehrfach vor (1b, 2b …) und taugen nicht als Schlüssel.
 """
 
 from __future__ import annotations
@@ -40,7 +42,7 @@ class KiErgebnis:
     vorname: str
     klasse: str = ""
     status: str = ""                                          # "" oder "fehlt"
-    punkte: dict[str, float] = field(default_factory=dict)    # Bezeichnung → Punkte
+    punkte: list[float | None] = field(default_factory=list)  # je Aufgabe in deren Reihenfolge; None = leer
 
     @property
     def name(self) -> str:
@@ -185,9 +187,6 @@ def lies_antwort(text: str) -> KiArbeit:
         aufgaben.append(KiAufgabe(bez, _zahl(a.get("punkte"), f"Aufgabe {bez}"),
                                   str(a.get("thema", "") or "").strip()[:200],
                                   str(a.get("erwartung", "") or "").strip()[:5000]))
-    bezeichnungen = {a.bezeichnung: a for a in aufgaben}
-    if len(bezeichnungen) != len(aufgaben):
-        raise KiFehler("Aufgabenbezeichnungen sind doppelt.")
     datum = None
     if daten.get("datum"):
         try:
@@ -196,10 +195,10 @@ def lies_antwort(text: str) -> KiArbeit:
             raise KiFehler(f"„{daten['datum']}“ ist kein Datum (JJJJ-MM-TT).") from None
     return KiArbeit(str(daten.get("titel", "") or "").strip()[:100], str(daten.get("thema", "") or "").strip()[:200],
                     aufgaben, str(daten.get("musterloesung", "") or "").strip()[:100_000], datum,
-                    _ergebnisse(daten.get("ergebnisse"), bezeichnungen))
+                    _ergebnisse(daten.get("ergebnisse"), aufgaben))
 
 
-def _ergebnisse(roh, bezeichnungen: dict[str, KiAufgabe]) -> list[KiErgebnis]:
+def _ergebnisse(roh, aufgaben: list[KiAufgabe]) -> list[KiErgebnis]:
     if roh is None:
         return []
     if not isinstance(roh, list) or len(roh) > 500:
@@ -214,14 +213,18 @@ def _ergebnisse(roh, bezeichnungen: dict[str, KiAufgabe]) -> list[KiErgebnis]:
         status = str(e.get("status", "") or "")
         if status not in ("", "fehlt"):
             raise KiFehler(f"{nach}, {vor}: unbekannter Status „{status}“.")
-        punkte = {}
-        for bez, wert in (e.get("punkte") or {}).items():
-            if bez not in bezeichnungen:
-                raise KiFehler(f"{nach}, {vor}: Aufgabe „{bez}“ gibt es nicht.")
-            z = _zahl(wert, f"{nach}, {vor}, Aufgabe {bez}")
-            if z > bezeichnungen[bez].punkte:
-                raise KiFehler(f"{nach}, {vor}: Aufgabe {bez} hat höchstens {bezeichnungen[bez].punkte:g} Punkte.")
-            punkte[bez] = z
+        roh_p = e.get("punkte") or []
+        if not isinstance(roh_p, list) or (roh_p and len(roh_p) != len(aufgaben)):
+            raise KiFehler(f"{nach}, {vor}: „punkte“ muss eine Liste mit einem Wert je Aufgabe sein ({len(aufgaben)}).")
+        punkte = []
+        for a, wert in zip(aufgaben, roh_p):
+            if wert is None:
+                punkte.append(None)
+                continue
+            z = _zahl(wert, f"{nach}, {vor}, Aufgabe {a.bezeichnung}")
+            if z > a.punkte:
+                raise KiFehler(f"{nach}, {vor}: Aufgabe {a.bezeichnung} hat höchstens {a.punkte:g} Punkte.")
+            punkte.append(z)
         erg.append(KiErgebnis(nach, vor, str(e.get("klasse", "") or "").strip()[:20], status, punkte))
     return erg
 
