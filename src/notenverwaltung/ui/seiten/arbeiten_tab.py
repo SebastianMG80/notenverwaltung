@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QFont
+from PySide6.QtGui import QAction, QBrush, QColor, QFont
 from PySide6.QtWidgets import (
     QAbstractItemDelegate,
     QAbstractItemView,
@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QTableView,
     QTableWidget,
     QTableWidgetItem,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -367,6 +368,24 @@ class PunkteRaster(EingabeRaster):
         k.setMinimumHeight(44)
 
 
+def menue_knopf(text: str, standard, eintraege: list, primaer: bool = False) -> QToolButton:
+    """Knopf „Text ▾“: Klick auf den Text = standard, Pfeil = Menü mit den Einträgen (QAction oder (Text, Funktion))."""
+    knopf = QToolButton(objectName="menue_primaer" if primaer else "menue")
+    knopf.setText(text)
+    knopf.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+    knopf.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+    knopf.clicked.connect(standard)
+    menue = QMenu(knopf)
+    for e in eintraege:
+        if isinstance(e, QAction):
+            menue.addAction(e)
+        else:
+            menue.addAction(e[0], e[1])
+    menue.setToolTipsVisible(True)
+    knopf.setMenu(menue)
+    return knopf
+
+
 class ArbeitenTab(QWidget):
     geaendert = Signal()
     klasse: str | None = None          # Klassenfilter der Lerngruppe (None = alle)
@@ -381,25 +400,30 @@ class ArbeitenTab(QWidget):
         self.auswahl = QComboBox()
         self.auswahl.setMinimumWidth(260)
         self.auswahl.currentIndexChanged.connect(self._arbeit_gewaehlt)
-        self.k_neu = QPushButton("Neue Arbeit …", objectName="primaer")
-        self.k_neu.clicked.connect(self.neue_arbeit)
-        self.k_ki = QPushButton("KI-Vorlage …")
+        # Knöpfe mit Menü (▾): ein Klick auf den Text löst das Häufigste aus, der Pfeil öffnet das Menü
+        self.k_ki = QAction("Mit KI-Vorlage …", self)
         self.k_ki.setToolTip("Bepunktung, Erwartungshorizont und Musterlösung mit einem KI-Werkzeug deiner Wahl vorbereiten")
-        self.k_ki.clicked.connect(self.ki_vorlage)
-        self.k_digital = QPushButton("Import dig. Arbeit")
+        self.k_ki.triggered.connect(self.ki_vorlage)
+        self.k_digital = QAction("Digitale Arbeit importieren …", self)
         self.k_digital.setToolTip("Datei aus Kursarbeit-digital: Aufgaben, Erwartungshorizont, Musterlösung und Punkte "
                                   "je Person – Namen werden zugeordnet und können geändert werden")
-        self.k_digital.clicked.connect(self.digital_einlesen)
-        self.k_bearbeiten = QPushButton("Aufgaben und Einstellungen …")
-        self.k_bearbeiten.clicked.connect(self.bearbeiten)
-        self.k_loeschen = QPushButton("Löschen")
-        self.k_loeschen.clicked.connect(self.loeschen)
-        self.k_drucken = QPushButton("Drucken / PDF …")
-        self.k_drucken.clicked.connect(self.drucken)
-        self.k_uebersicht = QPushButton("Alle Arbeiten …")
+        self.k_digital.triggered.connect(self.digital_einlesen)
+        self.k_neu = menue_knopf("Neue Arbeit", self.neue_arbeit,
+                                 [("Leere Arbeit anlegen …", self.neue_arbeit), self.k_ki, self.k_digital], primaer=True)
+        self.k_neu.setToolTip("Neue Arbeit anlegen – über den Pfeil auch mit KI-Vorlage oder aus Kursarbeit-digital")
+        self.k_loeschen = QAction("Arbeit löschen …", self)
+        self.k_loeschen.triggered.connect(self.loeschen)
+        self.k_bearbeiten = menue_knopf("Bearbeiten", self.bearbeiten,
+                                        [("Aufgaben und Einstellungen …", self.bearbeiten), self.k_loeschen])
+        self.k_bearbeiten.setToolTip("Aufgaben und Einstellungen der Arbeit – über den Pfeil auch löschen")
+        self.k_uebersicht = QAction("Übersicht aller Arbeiten …", self)
         self.k_uebersicht.setToolTip("Übersicht aller Arbeiten (A4 hoch): Noten je Arbeit, darunter Notenspiegel "
                                      "und Anteil schlechter als 4-")
-        self.k_uebersicht.clicked.connect(self.uebersicht)
+        self.k_uebersicht.triggered.connect(self.uebersicht)
+        self.k_drucken = menue_knopf("Drucken / PDF", self.drucken,
+                                     [("Diese Arbeit drucken / als PDF …", self.drucken), self.k_uebersicht])
+        self.k_drucken.setToolTip("Punkteliste, Notenabschnitte, Rückmeldebögen – über den Pfeil auch die Übersicht "
+                                  "aller Arbeiten")
         self.k_rueckmeldung = QPushButton("Rückmeldungen …")
         self.k_rueckmeldung.setToolTip("Rückmeldungen an die Schüler:innen schreiben – mit Textbausteinen, "
                                        "Person für Person")
@@ -408,20 +432,17 @@ class ArbeitenTab(QWidget):
         oben.addWidget(QLabel("Arbeit:"))
         oben.addWidget(self.auswahl)
         oben.addWidget(self.k_bearbeiten)
-        oben.addWidget(self.k_loeschen)
         oben.addWidget(self.k_drucken)
         oben.addWidget(self.k_rueckmeldung)
-        oben.addWidget(self.k_uebersicht)
         oben.addStretch(1)
-        oben.addWidget(self.k_digital)
-        oben.addWidget(self.k_ki)
         oben.addWidget(self.k_neu)
 
         self.richtung = QComboBox()
-        self.richtung.addItem("Enter springt nach rechts (Arbeit für Arbeit)", True)
-        self.richtung.addItem("Enter springt nach unten (Aufgabe für Aufgabe)", False)
-        self.richtung.setToolTip("Aufgabe für Aufgabe: Nach der letzten Person geht es mit der ersten Person der "
-                                 "nächsten Aufgabe weiter. Die Wahl wird gemerkt.")
+        self.richtung.addItem("Enter: nach rechts", True)
+        self.richtung.addItem("Enter: nach unten", False)
+        self.richtung.setToolTip("Nach rechts: Person für Person, Arbeit für Arbeit. Nach unten: Aufgabe für Aufgabe – "
+                                 "nach der letzten Person geht es mit der ersten Person der nächsten Aufgabe weiter. "
+                                 "Die Wahl wird gemerkt.")
         self.fortschritt = QLabel(objectName="leise")
         self.alle = QCheckBox("Auch Ausgetretene zeigen")
         self.alle.toggled.connect(self._alle_zeigen)
@@ -516,6 +537,7 @@ class ArbeitenTab(QWidget):
         self.auswahl.setCurrentIndex(idx if idx >= 0 else self.auswahl.count() - 1)
         self.auswahl.blockSignals(False)
         self.k_uebersicht.setEnabled(self.auswahl.count() > 0)
+        self.k_loeschen.setEnabled(self.auswahl.count() > 0)
         self._arbeit_gewaehlt()
 
     def aktuelle_arbeit(self) -> Arbeit | None:

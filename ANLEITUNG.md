@@ -41,19 +41,19 @@ Häufige Fragen. Die Hilfe ist im Programm enthalten und funktioniert ohne Inter
    **Strg+B** öffnet den **Schüler:innen-Bogen** der gewählten Person: alle Noten aus allen deinen Gruppen mit
    Verlauf über die Schuljahre; Häkchen zum Weglassen, Knopf „Für die Weitergabe an Eltern“.
 6. In der Lerngruppe:
-   - **Klassenarbeiten:** „Neue Arbeit …“ (Aufgaben wie 1, 2, 3a, b, c), Punkte eintippen – Enter springt weiter,
+   - **Klassenarbeiten:** „Neue Arbeit“ (Aufgaben wie 1, 2, 3a, b, c), Punkte eintippen – Enter springt weiter,
      Summe und Note erscheinen sofort. Rechtsklick: fehlt / schreibt nach / Note festsetzen / Rückmeldung.
      **Note ohne Punkte** (z. B. Nachschreiber:innen): Note direkt in die Spalte „Note“ tippen (2, 3+, 4-);
      * markiert eine festgesetzte Note, Entf hebt die Festsetzung auf. Abschnitt und Rückmeldebogen zeigen
      dann nur die Note.
-     „Drucken / PDF …“: Punkteliste, Notenabschnitte (Avery 3424/3425 oder frei), Rückmeldebögen.
+     „Drucken / PDF“: Punkteliste, Notenabschnitte (Avery 3424/3425 oder frei), Rückmeldebögen.
      Wird bei Etiketten am Rand etwas abgeschnitten: „Abstand zum Blattrand“ erhöhen (Standard 7 mm).
      Rückmeldebögen mit langem Erwartungshorizont: erst kleinere Schrift (bis 7 pt, für alle gleich), sonst eine
      Folgeseite; für beidseitigen Druck „jeder Bogen beginnt auf einem neuen Blatt“ wählen.
-     „KI-Vorlage …“: Prompt kopieren, Antwort der KI einfügen → Aufgaben, Punkte, Erwartungshorizont, Musterlösung.
-     „Import dig. Arbeit“: Datei aus Kursarbeit-digital → Arbeit mit Punkten je Person; im Reiter
+     „Neue Arbeit ▾ → Mit KI-Vorlage …“: Prompt kopieren, Antwort der KI einfügen → Aufgaben, Punkte, Erwartungshorizont, Musterlösung.
+     „Neue Arbeit ▾ → Digitale Arbeit importieren …“: Datei aus Kursarbeit-digital → Arbeit mit Punkten je Person; im Reiter
      „Personen zuordnen“ ähnliche Namen prüfen (gelb) und nicht gefundene von Hand wählen (rot).
-     **Aufgabe für Aufgabe korrigieren:** „Enter springt nach unten“ – nach der letzten Person geht es mit der
+     **Aufgabe für Aufgabe korrigieren:** „Enter: nach unten“ – nach der letzten Person geht es mit der
      nächsten Aufgabe weiter; daneben steht, wie viele schon eingetragen sind.
      **Rückmeldungen …:** Person für Person schreiben (Strg+Bild auf/ab), Textbausteine per Doppelklick oder
      Kürzel + Strg+Leertaste, Platzhalter wie {Vorname}, {Stärken}, {Übungsbedarf}. Optional (Bearbeiten →
@@ -73,7 +73,7 @@ Häufige Fragen. Die Hilfe ist im Programm enthalten und funktioniert ohne Inter
      Arbeit und jeden mündlichen Zeitraum vor der Note, zu der sie zählen.
      Bei Deutsch/Englisch/Mathematik in Jahrgang 10: Vornote, ZP10 und Endnote.
      „Drucken / PDF …“: Notenübersicht mit Quartalen und Notenspiegeln, auf Wunsch mit Einzelnoten.
-   - **Klassenarbeiten → „Alle Arbeiten …“:** Übersicht im Hochformat, eine Spalte je Arbeit, darunter
+   - **Klassenarbeiten → „Drucken / PDF ▾ → Übersicht aller Arbeiten …“:** Übersicht im Hochformat, eine Spalte je Arbeit, darunter
      Notenspiegel und Anzahl/Anteil schlechter als 4-.
    - **Kurse aus mehreren Klassen:** oben „Klasse:“ filtert die Reiter; alle Ausdrucke mit Namen gibt es
      „je Klasse eigene Seiten“ oder „nur Klasse …“ (Notenspiegel je Klasse).

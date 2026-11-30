@@ -221,13 +221,14 @@ Aufgaben, Summe und Note. Rechts stehen der **Notenspiegel** ③ und – wenn ei
 
 ### Eine Arbeit anlegen
 
-„**Neue Arbeit …**“ öffnet den Dialog für Titel, Datum, Aufgaben und Notenschlüssel.
+„**Neue Arbeit**“ öffnet den Dialog für Titel, Datum, Aufgaben und Notenschlüssel. Über den Pfeil ▾ daneben legst du
+eine Arbeit auch **mit KI-Vorlage** an oder **importierst eine digitale Arbeit** (siehe unten).
 
 ![Arbeit anlegen: Aufgaben mit Höchstpunkten und Thema](bilder/11_arbeit_dialog.png)
 
 - **Datum** – bestimmt Halbjahr und Quartal und wer teilnimmt (wer an dem Tag in der Gruppe war).
 - **Datum für die Notenabschnitte** – das Rückgabedatum, das auf Abschnitten und Rückmeldebögen steht.
-- **Thema** der Arbeit und **zählt zur Note** (sonst z. B. eine Übungsarbeit). Unter „Aufgaben und Einstellungen …“
+- **Thema** der Arbeit und **zählt zur Note** (sonst z. B. eine Übungsarbeit). Unter „**Bearbeiten**“ (Aufgaben und Einstellungen)
   lässt sich später auch ein **Gewicht** einstellen.
 - **Aufgaben:** „+ Aufgabe“ und „+ Teilaufgabe“ – Teilaufgaben heißen wie in einer Punkteliste „3a“, dann „b“,
   „c“. Je Aufgabe Höchstpunkte, ein kurzes **Thema** (erscheint auf Rückmeldebögen und in der Aufgabenanalyse) und
@@ -251,7 +252,7 @@ Arbeiten sein.
 Einfach lostippen: **Enter** übernimmt und springt weiter. Halbe und Viertelpunkte gehen (2,5 oder 2,25); zu viele
 Punkte lehnt das Programm ab. Summe und Note erscheinen sofort, der Notenspiegel rechnet mit.
 
-- **Richtung:** oben „Enter springt nach rechts (Arbeit für Arbeit)“ oder „nach unten (Aufgabe für Aufgabe)“.
+- **Richtung:** oben „Enter: nach rechts“ (Person für Person) oder „Enter: nach unten“ (Aufgabe für Aufgabe).
   Beim aufgabenweisen Korrigieren geht es nach der letzten Person mit der ersten Person der nächsten Aufgabe weiter;
   daneben steht z. B. „Aufgabe 2a: 17 von 22 eingetragen“. Die Wahl bleibt gespeichert.
 - **Tab** springt seitlich, **Entf** leert markierte Felder, **Esc** bricht eine Eingabe ab.
@@ -275,7 +276,7 @@ Analyse als eigenen Ausdruck ohne Namen, etwa für die Fachkonferenz.
 
 ### KI-Vorlage
 
-Für Arbeiten, die du mit einer KI vorbereitest, liefert „**KI-Vorlage …**“ eine fertige Anweisung. Du kopierst sie
+Für Arbeiten, die du mit einer KI vorbereitest, liefert „**Neue Arbeit ▾ → Mit KI-Vorlage …**“ eine fertige Anweisung. Du kopierst sie
 in die KI deiner Wahl, ergänzt deine Arbeit oder das Thema und fügst die Antwort im zweiten Reiter wieder ein.
 Das Programm liest daraus Aufgaben, Punkte, Themen, Erwartungshorizont und Musterlösung.
 
@@ -288,7 +289,7 @@ keine.
 
 Digitale Kursarbeiten korrigierst du im Programm „Kursarbeit-digital“. Es speichert für die Notenverwaltung eine
 Datei mit Aufgaben, Themen, Erwartungshorizont, Musterlösung und den **Punkten jeder Person**. Mit
-„**Import dig. Arbeit**“ (digitale Arbeit importieren) im Reiter Klassenarbeiten wählst du die Datei. Im Reiter **„Personen zuordnen“**
+„**Neue Arbeit ▾ → Digitale Arbeit importieren …**“ im Reiter Klassenarbeiten wählst du die Datei. Im Reiter **„Personen zuordnen“**
 prüfst du dann, wer zu wem gehört:
 
 - **weiß** – der Name ist gleich,
@@ -332,7 +333,7 @@ Datenbank – auf jedem Rechner dieselben.
 
 ## 9 Drucken: Punkteliste, Notenabschnitte, Rückmeldebögen
 
-„**Drucken / PDF …**“ im Reiter Klassenarbeiten öffnet die Druckvorschau. Links wählst du, was gedruckt wird,
+„**Drucken / PDF**“ im Reiter Klassenarbeiten öffnet die Druckvorschau. Links wählst du, was gedruckt wird,
 rechts siehst du das Ergebnis. „Als PDF speichern …“ legt eine PDF-Datei an. Sie enthält Noten: nicht in einer
 Cloud ablegen und nach dem Drucken löschen.
 
@@ -373,7 +374,7 @@ nur Klasse …“ (Kapitel 6). Sie gilt für Punkteliste, Notenabschnitte und R�
 
 ### Übersicht aller Arbeiten
 
-„**Alle Arbeiten …**“ im Reiter Klassenarbeiten druckt eine Übersicht im Hochformat: eine Zeile je Person, eine
+„**Drucken / PDF ▾ → Übersicht aller Arbeiten …**“ im Reiter Klassenarbeiten druckt eine Übersicht im Hochformat: eine Zeile je Person, eine
 Spalte je Arbeit mit der Note. Darunter steht für jede Arbeit der **Notenspiegel**, die Zahl der Noten, der
 Durchschnitt, die **Anzahl der Arbeiten schlechter als 4-** und ihr **Anteil** (Oberstufe: unter 5 Punkten).
 

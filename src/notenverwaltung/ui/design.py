@@ -138,6 +138,18 @@ def _stylesheet(f: Farben) -> str:
     QPushButton:checked {{ background: {f.akzent}; color: {f.akzent_text}; border-color: {f.akzent}; }}
     QPushButton#link {{ background: transparent; border: none; color: {f.akzent}; padding: 2px 4px; }}
     QPushButton#link:hover {{ text-decoration: underline; }}
+    QToolButton#menue, QToolButton#menue_primaer {{
+        background: {f.flaeche_hoch}; color: {f.text}; border: 1px solid {f.rand};
+        border-radius: 6px; padding: 6px 30px 6px 14px;
+    }}
+    QToolButton#menue:hover, QToolButton#menue_primaer:hover {{ border-color: {f.akzent}; }}
+    QToolButton#menue_primaer {{ background: {f.akzent}; color: {f.akzent_text}; border-color: {f.akzent}; }}
+    QToolButton#menue::menu-button, QToolButton#menue_primaer::menu-button {{
+        border: none; border-left: 1px solid {f.rand}; width: 22px;
+    }}
+    QToolButton#menue:disabled, QToolButton#menue_primaer:disabled {{
+        background: {f.flaeche_hoch}; color: {f.text_leise}; border-color: {f.rand};
+    }}
     QPushButton:disabled, QPushButton#primaer:disabled {{
         background: {f.flaeche_hoch}; color: {f.text_leise}; border-color: {f.rand};
     }}

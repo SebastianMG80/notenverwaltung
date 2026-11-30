@@ -168,15 +168,15 @@ danach wird keine Note erwartet.</li>
 """),
     Thema("arbeiten", "Klassenarbeiten und Klausuren", """
 <h2>Klassenarbeiten und Klausuren</h2>
-<p><b>Neue Arbeit …</b>: Titel, Datum, Aufgaben mit Höchstpunkten (auch Teilaufgaben wie 3a, b, c), Thema und
+<p><b>Neue Arbeit</b> (über den Pfeil ▾ auch mit KI-Vorlage oder als digitale Arbeit importieren): Titel, Datum, Aufgaben mit Höchstpunkten (auch Teilaufgaben wie 3a, b, c), Thema und
 Erwartungshorizont je Aufgabe, Musterlösung. Das Datum bestimmt Halbjahr, Quartal und wer teilnimmt.
-Unter „Aufgaben und Einstellungen …“ änderst du das später, auch ob die Arbeit zur Note zählt und mit welchem
+Unter „Bearbeiten“ (Aufgaben und Einstellungen) änderst du das später, auch ob die Arbeit zur Note zählt und mit welchem
 Gewicht.</p>
 <h3>Punkte eintragen</h3>
 <ul>
 <li>Einfach lostippen: <b>Enter</b> übernimmt und springt weiter – je nach Einstellung nach rechts (Person für
 Person) oder nach unten (Aufgabe für Aufgabe). <b>Tab</b> geht seitlich, <b>Entf</b> leert markierte Felder.</li>
-<li><b>Aufgabe für Aufgabe korrigieren:</b> „Enter springt nach unten“ wählen. Nach der letzten Person geht es mit
+<li><b>Aufgabe für Aufgabe korrigieren:</b> oben „Enter: nach unten“ wählen. Nach der letzten Person geht es mit
 der ersten Person der nächsten Aufgabe weiter; die Wahl bleibt gespeichert. Neben der Auswahl steht, wie viele
 schon eingetragen sind („Aufgabe 3a: 17 von 28 eingetragen“) – ohne „fehlt“, „schreibt nach“ und „befreit“.</li>
 <li>Halbe und Viertelpunkte gehen (2,5 oder 2,25). Zu viele Punkte werden abgelehnt.</li>
@@ -335,7 +335,7 @@ sein.</li>
 """),
     Thema("drucken", "Drucken: Punkteliste, Abschnitte, Rückmeldebogen, alle Arbeiten", """
 <h2>Drucken: Punkteliste, Abschnitte, Rückmeldebogen, alle Arbeiten</h2>
-<p>In den Klassenarbeiten öffnet <b>„Drucken / PDF …“</b> die Druckvorschau. Links wählst du, was gedruckt wird,
+<p>In den Klassenarbeiten öffnet <b>„Drucken / PDF“</b> die Druckvorschau. Links wählst du, was gedruckt wird,
 rechts siehst du das Ergebnis. „Als PDF speichern …“ legt eine PDF-Datei an – sie enthält Noten, also bitte
 nicht in einer Cloud ablegen.</p>
 <ul>
@@ -352,7 +352,7 @@ einem neuen Blatt“. Kürzer wird der Bogen, wenn du den Erwartungshorizont abw
 <li><b>Klassen</b> (Kurse aus mehreren Klassen): alle zusammen, je Klasse eigene Seiten oder nur eine Klasse.</li>
 </ul>
 <h3>Alle Arbeiten</h3>
-<p><b>„Alle Arbeiten …“</b> im Reiter Klassenarbeiten: Übersicht im Hochformat, eine Spalte je Arbeit mit den Noten.
+<p><b>„Drucken / PDF ▾ → Übersicht aller Arbeiten …“</b> im Reiter Klassenarbeiten: Übersicht im Hochformat, eine Spalte je Arbeit mit den Noten.
 Darunter je Arbeit Notenspiegel, Zahl der Noten, Durchschnitt, Anzahl und Anteil schlechter als 4- (Oberstufe: unter
 5 Punkten). Zeitraum (Halbjahr oder ganzes Jahr) und Klassen sind wählbar.</p>
 <p>Weitere Ausdrucke: <a href="#muendlich">Liste der mündlichen Noten</a> und
@@ -466,7 +466,7 @@ danach wie gewohnt ein oder importierst sie.</p>
 <p>Für Arbeiten, die du mit einer KI erstellst, liefert das Programm eine fertige Anweisung (Prompt). Die KI
 antwortet in einem festen Format; das Programm liest daraus Aufgaben, Punkte, Erwartungshorizont und Musterlösung.</p>
 <ol>
-<li>Klassenarbeiten → <b>„KI-Vorlage …“</b> → Prompt kopieren („In die Zwischenablage kopieren“).</li>
+<li>Klassenarbeiten → <b>„Neue Arbeit ▾ → Mit KI-Vorlage …“</b> → Prompt kopieren („In die Zwischenablage kopieren“).</li>
 <li>In der KI deiner Wahl einfügen und die Arbeit beschreiben bzw. die Arbeit mitgeben.</li>
 <li>Die Antwort der KI zurück ins Programm einfügen und prüfen.</li>
 <li>„Als neue Arbeit anlegen“ oder in die gewählte Arbeit übernehmen.</li>
