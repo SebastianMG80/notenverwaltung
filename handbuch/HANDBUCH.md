@@ -288,7 +288,7 @@ keine.
 
 Digitale Kursarbeiten korrigierst du im Programm „Kursarbeit-digital“. Es speichert für die Notenverwaltung eine
 Datei mit Aufgaben, Themen, Erwartungshorizont, Musterlösung und den **Punkten jeder Person**. Mit
-„**Digitale Arbeit einlesen …**“ im Reiter Klassenarbeiten wählst du die Datei. Im Reiter **„Personen zuordnen“**
+„**Import dig. Arbeit**“ (digitale Arbeit importieren) im Reiter Klassenarbeiten wählst du die Datei. Im Reiter **„Personen zuordnen“**
 prüfst du dann, wer zu wem gehört:
 
 - **weiß** – der Name ist gleich,

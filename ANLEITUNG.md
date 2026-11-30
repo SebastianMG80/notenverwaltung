@@ -51,7 +51,7 @@ Häufige Fragen. Die Hilfe ist im Programm enthalten und funktioniert ohne Inter
      Rückmeldebögen mit langem Erwartungshorizont: erst kleinere Schrift (bis 7 pt, für alle gleich), sonst eine
      Folgeseite; für beidseitigen Druck „jeder Bogen beginnt auf einem neuen Blatt“ wählen.
      „KI-Vorlage …“: Prompt kopieren, Antwort der KI einfügen → Aufgaben, Punkte, Erwartungshorizont, Musterlösung.
-     „Digitale Arbeit einlesen …“: Datei aus Kursarbeit-digital → Arbeit mit Punkten je Person; im Reiter
+     „Import dig. Arbeit“: Datei aus Kursarbeit-digital → Arbeit mit Punkten je Person; im Reiter
      „Personen zuordnen“ ähnliche Namen prüfen (gelb) und nicht gefundene von Hand wählen (rot).
      **Aufgabe für Aufgabe korrigieren:** „Enter springt nach unten“ – nach der letzten Person geht es mit der
      nächsten Aufgabe weiter; daneben steht, wie viele schon eingetragen sind.

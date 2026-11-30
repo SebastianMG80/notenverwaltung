@@ -386,7 +386,7 @@ class ArbeitenTab(QWidget):
         self.k_ki = QPushButton("KI-Vorlage …")
         self.k_ki.setToolTip("Bepunktung, Erwartungshorizont und Musterlösung mit einem KI-Werkzeug deiner Wahl vorbereiten")
         self.k_ki.clicked.connect(self.ki_vorlage)
-        self.k_digital = QPushButton("Digitale Arbeit einlesen …")
+        self.k_digital = QPushButton("Import dig. Arbeit")
         self.k_digital.setToolTip("Datei aus Kursarbeit-digital: Aufgaben, Erwartungshorizont, Musterlösung und Punkte "
                                   "je Person – Namen werden zugeordnet und können geändert werden")
         self.k_digital.clicked.connect(self.digital_einlesen)
