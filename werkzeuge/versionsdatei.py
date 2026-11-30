@@ -113,6 +113,9 @@ def erzeuge(ziel: Path) -> None:
     ar.setze_punkte(x1[3].id, letzte, None)                                     # unvollständig
     ar.setze_teilnahme(a1.id, mitglieder[0].schueler.id, kommentar="Sehr gut belegt – weiter so!")
     ar.setze_teilnahme(a1.id, mitglieder[2].schueler.id, note_manuell=n("3-"))
+    if "gruppe" in ar.setze_teilnahme.__code__.co_varnames:   # ab 1.5.0: Gruppe bei Parallelarbeiten
+        ar.setze_teilnahme(a1.id, mitglieder[0].schueler.id, gruppe="A")
+        ar.setze_teilnahme(a1.id, mitglieder[1].schueler.id, gruppe="B")
     a2 = ar.lege_arbeit_an(d9.id, "2. Klassenarbeit", date(2026, 12, 9), [("1", 15), ("2", 15)])
     x2 = ar.aufgaben(a2.id)
     for i, m in enumerate(sd.mitglieder(d9.id)):

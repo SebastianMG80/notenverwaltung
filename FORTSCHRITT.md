@@ -63,6 +63,12 @@ Runde 3 ist abgeschlossen (Etappen 19–26, Version 1.0.0), danach Sicherheitspr
 16.11.2026: Absturz beim Schließen behoben → Version 1.1.1 (siehe Entscheidungstabelle „Absturz beim Beenden“).
 16.11.2026: Vorbereitung der Veröffentlichung → Version 1.2.0: O1 behoben (neuer Schlüssel beim Passwortwechsel), GPL-3.0 mit Lizenzen der mitgelieferten Software, Handbuch (Markdown + PDF, 41 Seiten, 37 Bilder), Qt-Knöpfe deutsch, Strg+Q auch unter Windows. Repo auf öffentlich stellt Sebastian selbst.
 17.11.2026: Runde 4 → Version 1.3.0 (Schnellerfassung-Spalten, Einzelnoten im Ausdruck, Arbeitenübersicht, Kurse nach Klassen). 18.11.2026: Version 1.3.1 – mündliche Zeiträume wandern mit geänderten Quartalen mit (Sebastians Fehlermeldung). 18.11.2026: Version 1.4.0 – Klassenübersicht für die Klassenleitung. **Nur lokal committet und getaggt – Upload-Pause bis 01.12.2026.** Sebastian (18.11.): 1.3.0 und 1.3.1 bekommen kein eigenes Release, lokale Tags gelöscht. Am 01.12. nach Sebastians Bestätigung: `git push origin main` und `git push origin v1.4.0` (ein Cloud-Build, ein Release); Release-Text mit den Neuerungen aus 1.3.0, 1.3.1 und 1.4.0.
+30.11.2026: **Version 1.5.0** – Digitale Arbeit einlesen (Kursarbeit-digital), Personen zuordnen, Gruppe je Person
+(Migration 13), Rückmeldebogen je Gruppe. Versionsdatei `tests/daten/version_1_5_0` erzeugt (enthält Gruppen).
+Linux-Paket lokal gebaut: `dist/Notenverwaltung-1.5.0-linux.zip` (Selbsttest bestanden). **Kein Tag, kein Upload**
+(Pause bis 01.12.). Neuer Plan für die Freigabe (nach Sebastians Bestätigung): `git push origin main`, Tag `v1.5.0`
+setzen und pushen → ein Cloud-Build (Linux + Windows), ein Release mit den Neuerungen aus 1.3.0–1.5.0; der lokale
+Tag v1.4.0 wird dann nicht mehr gebraucht.
 Warten auf Sebastians Testrunde und seine Entscheidungen zu Abschnitt 6 des Prüfberichts.
 Später: freier Layout-Editor.
 
