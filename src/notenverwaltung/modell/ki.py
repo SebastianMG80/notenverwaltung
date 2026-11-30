@@ -255,7 +255,8 @@ def ordne_zu(ergebnisse: list[KiErgebnis], mitglieder: list) -> tuple[list[tuple
 
 
 # ---- Zuordnung mit Vorschlägen (Namen in der Datei weichen oft ab: nur ein Vorname, Nachname fehlt, Bindestrich …)
-_ERSATZ = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "-": " ", ".": " ", "'": " ", "é": "e", "è": "e"})
+_ERSATZ = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "-": " ", ".": " ", "'": " ", "é": "e", "è": "e",
+                         "ı": "i", "ş": "s", "ç": "c", "ğ": "g", "ł": "l", "ø": "oe", "å": "aa"})
 _TEILCHEN = {"von", "van", "de", "der", "den", "zu", "da", "di", "el", "al", "ten", "ter", "vom", "zum"}
 
 

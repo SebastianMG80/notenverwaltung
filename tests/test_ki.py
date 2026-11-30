@@ -210,6 +210,8 @@ def test_zuordnung_vorschlaege(klasse):
     assert art["Boehm, Clara"] == ("Böhm, Clara", "vorschlag")                      # oe statt ö
     assert art["Jonte"] == ("Petersen, Jonte", "vorschlag")                         # Nachname fehlt
     assert art["Emre, Yılmaz"] == ("Yılmaz, Emre", "vorschlag")                     # vertauscht
+    erg2 = schlage_zuordnung_vor([E("Yilmaz", "Emre")], ar.sd.mitglieder(g.id))
+    assert erg2[0][2] == "vorschlag" and erg2[0][1].schueler.nachname == "Yılmaz"   # ı ohne Punkt = i
     assert art["Böhm"] == (None, "offen")                                            # zwei Böhms → nicht raten
     assert art["Unbekannt, Kim"] == (None, "offen")
 
