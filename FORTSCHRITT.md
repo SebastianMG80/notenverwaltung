@@ -1,5 +1,8 @@
 # Fortschritt Notenverwaltung
 
+> Ablage: Quellcode hier (`~/Cloud/Claude/Code/Programme/Notenverwaltung`), fertige Fassung für Sebastian nach jedem Release
+> nach `~/Cloud/Claude/Ergebnisse/Programme/Notenverwaltung/` kopieren (Linux-ZIP aus `dist/` + `handbuch/Handbuch.pdf`).
+
 ## Auftrag
 Sebastian: Lastenheft in `LASTENHEFT.md` prüfen, Plan vorlegen (`PLAN.md`), am 12.11.2026 mit „Ja, starten“ freigegeben.
 12.11.2026 abends: „mach einfach weiter, bis du wieder von mir hörst“ – Etappen selbstständig abarbeiten, je Etappe committen und pushen.
