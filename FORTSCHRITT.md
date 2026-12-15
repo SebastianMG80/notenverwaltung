@@ -54,6 +54,31 @@ aus der Klasse; Schnellerfassung je Spalte wählbar (++ … –– oder echte No
 - [x] 31 Handbuch (45 Seiten, 4 neue Bilder), Versionsdatei 1.3.0, Version 1.3.0 (17.11.2026; ohne eigenes Release, steckt in 1.4.0)
 - [x] 32 Klassenübersicht für die Klassenleitung (alle Fächer einer Klasse) → Version 1.4.0, Tag nur lokal (18.11.2026)
 
+Runde 5 (15.12.2026, Bewertungsraster; Antworten im Lastenheft „Klärungen Runde 5“; zuvor wurde die Werkzeugkiste
+gebaut, `../Werkzeugkiste/FORTSCHRITT.md`):
+- [x] 33 Bewertungsraster → **Version 1.6.0**, Format 14 (Tabellen `raster_vorlage`, `rasterbewertung`, Spalte
+  `erfassung.raster`; vier mitgelieferte Vorlagen). Rasterspalte = Notenspalte mit Kopie des Rasters und des
+  Standard-Notenschlüssels; Note steht wie immer in `beobachtung`. Bewerten-Dialog (Tabelle anklicken, Ziffern,
+  Übertragen auf Gruppenmitglieder, Kommentar mit Textbausteinen inkl. {Stärken}/{Übungsbedarf}), Vorlagen-Editor
+  (Bearbeiten → Vorlagen für Bewertungsraster), Rückmeldezettel (zwei je Seite, wenn sie passen).
+- [x] 34 „Für Werkzeugkiste …“ in der Lerngruppe: Namensliste `werkzeugkiste-liste-1` (Vorname + Anfangsbuchstabe).
+- [x] Hilfe, Handbuch (Kapitel 6, 11, 20; drei neue Bilder, 50 Seiten), Versionsdatei `tests/daten/version_1_6_0`,
+  Tests `test_raster.py`, `test_ui_raster.py` (387 Tests grün), Linux-Paket gebaut (Selbsttest bestanden) und nach
+  `Ergebnisse/Programme/Notenverwaltung/Notenverwaltung-linux.zip` (1.5.0 → `_alt/`). Lokal committet, kein Tag.
+
+Entscheidungen Runde 5:
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Speicherort Raster | Spalte der Schnellerfassung (Art „note“) + Kopie des Rasters als JSON | Durchschnitt, Vorschlag, Ausdrucke, Rückgängig funktionieren unverändert; spätere Vorlagenänderungen verschieben keine Noten |
+| Note | über den Standard-Notenschlüssel des Notensystems (Kopie in der Spalte), festsetzbar | wie bei Klassenarbeiten; Sek II automatisch Punkte |
+| Unvollständig | keine Note, Stufen bleiben gespeichert, Zelle zeigt „2/6“ | Bewerten in mehreren Durchgängen (z. B. erst Vortrag, dann Fragen) |
+| Vorlagen | vier Vorschläge per Migration 14 (Referat, Projekt, Plakat, Programmierprojekt), Stufen 0–3 | sofort nutzbar; Migration wird nie mehr verändert |
+| Editor | Punkte je Stufe gelten für alle Kriterien einer Vorlage | einfache Bedienung; das Datenformat erlaubt trotzdem Punkte je Kriterium |
+| Übertragen | dieselbe Bewertung auf mehrere Personen (Kommentar wahlweise) | Gruppenarbeit ohne Mehrfacheingabe |
+| Zettel | Note ohne Tendenz (Schalter), zwei je Seite mit Schnittlinie, wenn ausgemessen passend | wie Rückmeldebögen; Papier sparen |
+| Knopfleiste | „Spalte mit Text …“ heißt jetzt „Spalte …“, neuer Knopf „Raster …“ | sonst wurden Knöpfe bei 1120 px Breite abgeschnitten |
+| Werkzeugkiste | Export nur Anzeigenamen (Standard „Lena M.“), keine Noten, nur am Stichtag Anwesende | Datensparsamkeit am Beamer |
+
 ## Prüfung auf Bugs und Sicherheit (15.11.2026)
 Bericht: `pruefung/BERICHT.md`, Stand der Prüfung: `pruefung/FORTSCHRITT.md`. Zwei schwere Lücken (Sperre per
 Dateitausch umgehbar, Klartext im Temp-Ordner) und weitere Funde sind behoben, Tests in `tests/test_pruefung.py`.
@@ -62,6 +87,9 @@ Die Korrekturen sind committet und gepusht (`2fa74f3`), CI unter Linux und Windo
 Abschnitt 6 des Berichts (u. a. Hauptschlüssel beim Passwortwechsel erneuern, Notenschlüssel unter 10 Punkten).
 
 ## Nächster Schritt
+15.12.2026: **Version 1.6.0** (Bewertungsraster, Liste für die Werkzeugkiste) lokal committet, Linux-Paket in den
+Ergebnissen. Für die Freigabe (Sebastian): `git push origin main`, dann Tag `v1.6.0` setzen und pushen → Cloud-Build
+Linux + Windows und Release. Danach Rückmeldung aus dem Unterricht abwarten.
 Runde 3 ist abgeschlossen (Etappen 19–26, Version 1.0.0), danach Sicherheitsprüfung → Version 1.1.0.
 16.11.2026: Absturz beim Schließen behoben → Version 1.1.1 (siehe Entscheidungstabelle „Absturz beim Beenden“).
 16.11.2026: Vorbereitung der Veröffentlichung → Version 1.2.0: O1 behoben (neuer Schlüssel beim Passwortwechsel), GPL-3.0 mit Lizenzen der mitgelieferten Software, Handbuch (Markdown + PDF, 41 Seiten, 37 Bilder), Qt-Knöpfe deutsch, Strg+Q auch unter Windows. Repo auf öffentlich stellt Sebastian selbst.

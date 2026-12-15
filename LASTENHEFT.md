@@ -50,6 +50,14 @@ Gegendert wird mit : (Lehrer:innen).
 - Schuljahreswechsel: Übernahme wird angeboten (z. B. 8.4 → 9.4). Dabei können Schüler:innen wegfallen und hinzukommen.
 - Windows: zunächst ein Build. Den Test macht Sebastian selbst.
 
+#Klärungen Runde 5 (15.12.2026) – Bewertungsraster
+- Wunsch aus der Liste „weitere Werkzeuge im Schulalltag“: Bewertungsraster für Referate und Projekte – während des
+  Vortrags Kriterien anklicken, daraus Note und Rückmeldezettel.
+- Ort: in der Notenverwaltung (Schnellerfassung), Note zählt zur sonstigen Mitarbeit. Bewertung: Stufen mit Punkten
+  (beschriebene Stufen je Kriterium, Gewicht je Kriterium, Note über den Notenschlüssel).
+- Dazu: Namensliste für das neue Programm „Werkzeugkiste“ (Zufallsauswahl, Gruppen am Beamer) exportieren.
+- Lokal committen ist Standard; Push/Tag macht Sebastian.
+
 #Klärungen Runde 3 (15.11.2026)
 - Gewünscht: aufgabenweise korrigieren, Textbausteine für Rückmeldungen, Rückmeldungs-Vorschlag (opt-in),
   Rückgängig, Aufgabenanalyse (opt-in), Nachschreibliste, Schnellerfassung je Stunde (++, +, o, –, ––), Sitzplan,

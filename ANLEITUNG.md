@@ -58,7 +58,7 @@ Häufige Fragen. Die Hilfe ist im Programm enthalten und funktioniert ohne Inter
      **Rückmeldungen …:** Person für Person schreiben (Strg+Bild auf/ab), Textbausteine per Doppelklick oder
      Kürzel + Strg+Leertaste, Platzhalter wie {Vorname}, {Stärken}, {Übungsbedarf}. Optional (Bearbeiten →
      Einstellungen): Vorschlag aus den Punkten und Aufgabenanalyse (Lösungsquote je Aufgabe, auch als Ausdruck).
-   - **Schnellerfassung:** je Stunde ++ + o - -- (oder 1–5), sporadisch. „Spalte mit Text …“: kurzer Text
+   - **Schnellerfassung:** je Stunde ++ + o - -- (oder 1–5), sporadisch. „Spalte …“: kurzer Text
      („a1“), Gewicht und Art (++ bis –– oder Noten); Doppelklick auf die Überschrift ändert sie. Gewichteter
      Ø je Zeitraum → Vorschlag, der im Reiter Mündlich grau in leeren Feldern steht (Rechtsklick → übernehmen).
    - **Sitzplan:** 1 Tische (Vorlagen Reihen/Gruppen/U, Klicken oder Ziehen), 2 Personen (ziehen, tauschen,

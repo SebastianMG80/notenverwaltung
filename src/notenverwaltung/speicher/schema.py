@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import sqlite3
 
+from notenverwaltung.modell.raster import vorlagen_sql
+
 MIGRATIONEN: list[str] = [
     # 1 – Grundlage: Metadaten der Datenbank
     """
@@ -264,6 +266,25 @@ MIGRATIONEN: list[str] = [
     """
     ALTER TABLE teilnahme ADD COLUMN gruppe TEXT NOT NULL DEFAULT '';
     """,
+    # 14 (Version 1.6): Bewertungsraster – Vorlagen, Kopie des Rasters in der Spalte der Schnellerfassung (Art
+    # „note“), gewählte Stufen je Person. Die Note selbst steht wie immer in `beobachtung`.
+    """
+    CREATE TABLE raster_vorlage (
+        id              INTEGER PRIMARY KEY,
+        name            TEXT NOT NULL UNIQUE,
+        daten           TEXT NOT NULL,                     -- JSON: Kriterien mit Gewicht und Stufen (Text, Punkte)
+        position        INTEGER NOT NULL DEFAULT 0
+    );
+    ALTER TABLE erfassung ADD COLUMN raster TEXT;          -- NULL = normale Spalte, sonst Kopie des Rasters (JSON)
+    CREATE TABLE rasterbewertung (
+        erfassung_id    INTEGER NOT NULL REFERENCES erfassung(id) ON DELETE CASCADE,
+        schueler_id     INTEGER NOT NULL REFERENCES schueler(id) ON DELETE CASCADE,
+        stufen          TEXT NOT NULL,                     -- JSON: je Kriterium Index der Stufe oder null
+        kommentar       TEXT NOT NULL DEFAULT '',
+        note_manuell    TEXT,                              -- festgesetzte Note statt der berechneten
+        PRIMARY KEY (erfassung_id, schueler_id)
+    );
+    """ + vorlagen_sql(),
 ]
 
 SCHEMA_VERSION = len(MIGRATIONEN)

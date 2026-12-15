@@ -313,6 +313,8 @@ class Hauptfenster(QMainWindow):
         self.m_bearbeiten.addSeparator()
         self.a_textbausteine = self._aktion("&Textbausteine …", self.textbausteine)
         self.m_bearbeiten.addAction(self.a_textbausteine)
+        self.a_raster = self._aktion("Vorlagen für Bewertungs&raster …", self.rastervorlagen)
+        self.m_bearbeiten.addAction(self.a_raster)
         self.m_bearbeiten.addAction(self._aktion("&Einstellungen …", self.einstellungen_zeigen,
                                                  QKeySequence.StandardKey.Preferences))
         self.m_bearbeiten.aboutToShow.connect(self._bearbeiten_menue)
@@ -365,7 +367,7 @@ class Hauptfenster(QMainWindow):
         offen = self.db is not None
         for a in (self.a_speichern, self.a_schliessen, self.a_passwort, self.a_notfall,
                   self.a_schluesseldatei, self.a_sicherungen, self.a_rueckgaengig, self.a_wiederholen,
-                  self.a_textbausteine, self.a_sperren, self.a_zweiter_ort):
+                  self.a_textbausteine, self.a_raster, self.a_sperren, self.a_zweiter_ort):
             a.setEnabled(offen)
         self.m_schuljahr.setEnabled(offen)
         self.a_angaben.setEnabled(offen)
@@ -558,6 +560,14 @@ class Hauptfenster(QMainWindow):
         from notenverwaltung.ui.textbausteine_dialog import TextbausteineDialog
 
         TextbausteineDialog(Textbausteine(self.db.verbindung), parent=self).exec()
+
+    def rastervorlagen(self) -> None:
+        if self.db is None:
+            return
+        from notenverwaltung.modell.raster import Vorlagen
+        from notenverwaltung.ui.raster_dialoge import VorlagenDialog
+
+        VorlagenDialog(Vorlagen(self.db.verbindung), parent=self).exec()
 
     def einstellungen_zeigen(self) -> None:
         from notenverwaltung.ui.einstellungen_dialog import EinstellungenDialog

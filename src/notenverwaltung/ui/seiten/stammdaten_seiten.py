@@ -430,6 +430,8 @@ class LerngruppeSeite(Seite):
         self.kopf_knoepfe.addWidget(self.klasse_wahl)
         self.kopf_knoepfe.addSpacing(12)
         self.knopf("Bearbeiten …", self._bearbeiten, self.kopf_knoepfe)
+        wk = self.knopf("Für Werkzeugkiste …", self.liste_fuer_werkzeugkiste, self.kopf_knoepfe)
+        wk.setToolTip("Namensliste (ohne Noten) für die Werkzeugkiste am Beamer speichern: Zufallsauswahl, Gruppen")
         self.knopf("Löschen", self._loeschen, self.kopf_knoepfe)
         self.reiter = QTabWidget()
         self.mitglieder = MitgliederTab()
@@ -515,6 +517,53 @@ class LerngruppeSeite(Seite):
         reiter = self.reiter.currentWidget()
         if hasattr(reiter, "markiere_person"):
             reiter.markiere_person(sid)
+
+    def liste_fuer_werkzeugkiste(self) -> None:
+        from pathlib import Path
+
+        from PySide6.QtCore import QStandardPaths
+        from PySide6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QLabel
+
+        from notenverwaltung.modell import werkzeugkiste as wk
+
+        if self.gruppe is None:
+            return
+        klasse = self.klasse_wahl.currentData() if self.klasse_wahl.isVisible() else None
+        heute = min(max(date.today(), self.jahr.beginn), self.jahr.ende)
+        mitglieder = [m for m in self.sd.mitglieder(self.gruppe.id) if klasse is None or m.klasse == klasse]
+        d = QDialog(self)
+        d.setWindowTitle("Liste für die Werkzeugkiste")
+        form = QFormLayout(d)
+        form_wahl = QComboBox()
+        for schluessel, text in wk.NAMENSFORMEN.items():
+            form_wahl.addItem(text, schluessel)
+        form.addRow("Namen:", form_wahl)
+        anzahl = len([m for m in mitglieder if m.aktiv_am(heute)])
+        erkl = QLabel(f"{anzahl} Personen{f' der Klasse {klasse}' if klasse else ''}, die am {heute:%d.%m.%Y} zur "
+                      "Lerngruppe gehören. Die Datei enthält nur Namen – keine Noten. In der Werkzeugkiste: "
+                      "Listen → Aus Datei laden …", objectName="leise")
+        erkl.setWordWrap(True)
+        form.addRow(erkl)
+        box = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        box.accepted.connect(d.accept)
+        box.rejected.connect(d.reject)
+        form.addRow(box)
+        self._werkzeugkiste_dialog = d
+        if not d.exec():
+            return
+        name = self.gruppe.bezeichnung + (f" {klasse}" if klasse else "")
+        daten = wk.liste(name, mitglieder, form_wahl.currentData(), heute)
+        ordner = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
+        sicher = "".join(z if z not in '\\/:*?"<>|' else "_" for z in f"Werkzeugkiste {name}.json")
+        pfad, _ = QFileDialog.getSaveFileName(self, "Liste speichern", str(Path(ordner) / sicher), "JSON-Datei (*.json)")
+        if not pfad:
+            return
+        try:
+            Path(pfad).write_text(wk.als_text(daten), encoding="utf-8")
+        except OSError as e:
+            info(self, "Liste für die Werkzeugkiste", f"Die Datei ließ sich nicht speichern: {e}")
+            return
+        info(self, "Liste für die Werkzeugkiste", f"{len(daten['personen'])} Namen gespeichert:\n{pfad}")
 
     def _bearbeiten(self) -> None:
         if self.gruppe and LerngruppeDialog(self.sd, self.jahr, self.gruppe, self).exec():

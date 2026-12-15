@@ -38,6 +38,8 @@ BEZEICHNUNG = {
     "teilnahme": "Note / Vermerk",
     "punkte": "Punkte",
     "beobachtung": "Schnellerfassung",
+    "rasterbewertung": "Bewertungsraster",
+    "raster_vorlage": "Vorlage für Bewertungsraster",
     "erfassung": "Spalte der Schnellerfassung",
     "meta": "Einstellungen",
 }

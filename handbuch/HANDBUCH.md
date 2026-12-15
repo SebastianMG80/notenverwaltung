@@ -209,6 +209,10 @@ Klasse …**. Bei „je Klasse eigene Seiten“ beginnt jede Klasse auf einer ne
 Notenspiegel und Anteile beziehen sich jeweils nur auf die Klasse. So kannst du die Seiten direkt an die
 Klassenleitungen weitergeben. Ist oben eine Klasse gewählt, ist sie im Druckdialog schon eingestellt.
 
+**Für Werkzeugkiste …** (oben in der Lerngruppe) speichert eine Namensliste ohne Noten für das Programm
+*Werkzeugkiste* (Zufallsauswahl, Gruppen, Timer am Beamer). Wählbar sind „Vorname und Anfangsbuchstabe“ (Standard),
+„nur Vorname“ oder der ganze Name. Ist eine Klasse gewählt, kommt nur diese Klasse in die Liste.
+
 <!-- seitenumbruch -->
 
 ## 7 Klassenarbeiten und Klausuren
@@ -420,14 +424,14 @@ selten du willst. Dazu kommen auf Wunsch Spalten mit kurzem Text, etwa „a1“ 
 | – | schwach | 4 |
 | –– | sehr schwach | 5 |
 
-![Schnellerfassung: Tag ①, Spalte mit Text ②, Durchschnitt als mündliche Note übernehmen ③](bilder/20_schnellerfassung.png)
+![Schnellerfassung: Tag ①, Spalte ②, Durchschnitt als mündliche Note übernehmen ③](bilder/20_schnellerfassung.png)
 
 1. Oben den mündlichen **Zeitraum** wählen.
 2. Tag wählen ① und „**Stunde hinzufügen**“ – es entsteht eine Spalte für den Tag.
 3. Tippen: **++ + o - --** oder **1** bis **5**. Enter springt nach unten, Entf löscht, Rechtsklick bietet die
    Auswahl per Maus und eine **Notiz** (✎).
 
-**Spalte mit Text …** ② legt eine Spalte mit Datum, kurzem **Text** (höchstens 20 Zeichen), **Gewicht** und Art an:
+**Spalte …** ② legt eine Spalte mit Datum, kurzem **Text** (höchstens 20 Zeichen), **Gewicht** und Art an:
 
 ![Spalte mit Text, Art und Gewicht](bilder/39_spalte_dialog.png)
 
@@ -441,6 +445,44 @@ Die Spalte **Ø** zeigt den gewichteten Durchschnitt im Zeitraum und die Note, d
 Noten und Symbole zählen zusammen: ++ = 1 … –– = 5, eine eingetragene 2- zählt 2,3. Das ist nur ein **Vorschlag**:
 Er steht grau im Reiter Mündlich, oder du übernimmst ihn mit „Ø als Note übernehmen …“ ③ für alle, die im Zeitraum
 noch keine mündliche Note haben. Vorhandene Noten bleiben immer unverändert.
+
+### Bewertungsraster für Referate, Projekte und Plakate
+
+Für längere Leistungen gibt es Spalten mit einem **Bewertungsraster**: Kriterien mit Gewicht und beschriebenen Stufen
+(z. B. 0 bis 3 Punkte). „**Raster …**“ legt die Spalte an – wie „Spalte …“, nur mit einer Vorlage (dort geht es auch über
+„Eintragen als: Bewertungsraster“).
+Mitgeliefert sind Vorlagen für **Referat / Präsentation**, **Projekt (Gruppenarbeit)**, **Plakat / Lernprodukt** und
+**Programmierprojekt (Informatik)**. Der Text der Spalte wird aus der Vorlage vorgeschlagen („Referat“).
+
+**Doppelklick oder Enter** auf eine Zelle öffnet das Raster für diese Person:
+
+![Bewerten mit dem Raster: Stufe je Kriterium ①, Punkte und Note ②, Kommentar ③](bilder/43_raster_bewerten.png)
+
+- ① Je Kriterium die zutreffende Stufe anklicken – nochmals klicken wählt sie ab. Schneller mit der Tastatur: Ziffer
+  tippen (1 = linke Spalte), die Markierung springt in die nächste Zeile; ←/→ verschieben die Stufe.
+- ② Punkte = Gewicht × Punkte der Stufe, zusammengezählt. Die **Note** entsteht über den Standard-Notenschlüssel,
+  genau wie bei einer Klassenarbeit (die Spalte merkt sich eine Kopie). Neben „Note festsetzen“ lässt sich eine andere
+  Note eintragen.
+- ③ Der **Kommentar** erscheint auf dem Rückmeldezettel. Textbausteine wie in Kapitel 8: Kürzel tippen und
+  **Strg+Leertaste**; {Stärken} sind die Kriterien mit der besten Stufe, {Übungsbedarf} die in der unteren Hälfte.
+- **Speichern und weiter** (Strg+Enter) geht zur nächsten Person. **Übertragen auf …** trägt dieselbe Bewertung bei
+  weiteren Personen ein, z. B. für alle Mitglieder einer Projektgruppe.
+
+In der Tabelle steht danach die Note (✎ = mit Kommentar). „2/6“ heißt: 2 von 6 Kriterien bewertet, noch keine Note.
+Die Note zählt wie jede Note der Schnellerfassung mit dem Gewicht der Spalte im Durchschnitt. Entf löscht die Bewertung.
+
+**Rechtsklick auf die Überschrift → Rückmeldezettel drucken …** erstellt je Person einen Zettel mit dem Raster, der
+markierten Stufe, den Punkten, der Note (ohne Tendenz, auf Wunsch mit) und dem Kommentar. Passen zwei Zettel auf eine
+Seite, stehen sie untereinander mit einer Schnittlinie.
+
+![Rückmeldezettel mit Vorschau](bilder/44_raster_zettel.png)
+
+**Eigene Raster** legst du unter **Bearbeiten → Vorlagen für Bewertungsraster …** an ①: In der ersten Zeile stehen die
+Punkte je Stufe, darunter je Kriterium Name, Gewicht und eine kurze Beschreibung je Stufe (schwächste links). Zwei bis
+sechs Stufen und bis zu zwölf Kriterien sind möglich. Änderungen an einer Vorlage gelten für neue Spalten; bereits
+angelegte Spalten behalten ihr Raster, damit sich keine Noten nachträglich verschieben.
+
+![Vorlagen für Bewertungsraster ①](bilder/45_raster_vorlagen.png)
 
 <!-- seitenumbruch -->
 
@@ -725,6 +767,9 @@ hast, was du erwartet hast und was passiert ist; die Programmversion steht unter
 | Esc | Eingabe abbrechen |
 | Strg+Leertaste | im Rückmeldungsfenster: Kürzel durch Textbaustein ersetzen |
 | Strg+Bild auf / ab | im Rückmeldungsfenster: vorige / nächste Person |
+| Enter / Doppelklick | Schnellerfassung, Rasterspalte: Bewertungsraster öffnen |
+| 1, 2, 3 … / ← → | im Bewertungsraster: Stufe der markierten Zeile wählen / verschieben |
+| Strg+Enter | im Bewertungsraster: speichern und nächste Person |
 
 <!-- seitenumbruch -->
 

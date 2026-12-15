@@ -12,15 +12,18 @@ auf der Skala 1 bis 5 der Symbole: Noten zählen mit ihrem Rechenwert (2- = 2,3)
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import date
 
 from notenverwaltung.modell.noten import Note, Notensystem, Punkte
+from notenverwaltung.modell.raster import Bewertung, Raster, RasterFehler
 
 SYMBOLE = {1: "++", 2: "+", 3: "o", 4: "–", 5: "––"}
 _EINGABE = {"++": 1, "+": 2, "o": 3, "0": 3, "-": 4, "--": 5, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5}
 ARTEN = {"symbol": "++ bis ––", "note": "Noten"}
+_GLEICH = object()          # aendere_spalte: Raster unverändert lassen
 WOCHENTAGE = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
 
@@ -57,10 +60,15 @@ class Spalte:
     bezeichnung: str = ""
     gewicht: float = 1.0
     art: str = "symbol"
+    raster: Raster | None = None       # Bewertungsraster (Spalte der Art „note“)
 
     @property
     def noten(self) -> bool:
         return self.art == "note"
+
+    @property
+    def ist_raster(self) -> bool:
+        return self.raster is not None
 
     @property
     def kopf(self) -> str:
@@ -70,15 +78,17 @@ class Spalte:
         if self.gewicht != 1:
             oben = f"{oben} ×{_zahl(self.gewicht)}".strip()
         if self.noten and not self.bezeichnung:
-            oben = f"Note {oben}".strip()
+            oben = f"{'Raster' if self.ist_raster else 'Note'} {oben}".strip()
         if not oben:
             return f"{WOCHENTAGE[self.datum.weekday()]}\n{self.datum:%d.%m.}"
         return f"{oben}\n{tag}"
 
     @property
     def beschreibung(self) -> str:
+        art = f"Bewertungsraster „{self.raster.name}“" if self.ist_raster and self.raster.name else (
+            "Bewertungsraster" if self.ist_raster else ARTEN[self.art])
         teile = [f"{self.bezeichnung} – " if self.bezeichnung else "", f"{self.datum:%d.%m.%Y}",
-                 f" · {ARTEN[self.art]}", f" · Gewicht {_zahl(self.gewicht)}" if self.gewicht != 1 else ""]
+                 f" · {art}", f" · Gewicht {_zahl(self.gewicht)}" if self.gewicht != 1 else ""]
         return "".join(teile)
 
 
@@ -150,18 +160,24 @@ class Stunden:
         self.v = verbindung
 
     # ---- Spalten ---------------------------------------------------------------------------------
+    _FELDER = "id, lerngruppe_id, datum, bezeichnung, gewicht, art, raster"
+
     @staticmethod
     def _spalte(z) -> Spalte:
-        return Spalte(z[0], z[1], date.fromisoformat(z[2]), z[3], z[4], z[5])
+        raster = None
+        if z[6]:
+            try:
+                raster = Raster.aus_json(z[6])
+            except RasterFehler:
+                raster = None
+        return Spalte(z[0], z[1], date.fromisoformat(z[2]), z[3], z[4], z[5], raster)
 
     def spalten(self, lerngruppe_id: int) -> list[Spalte]:
         return [self._spalte(z) for z in self.v.execute(
-            "SELECT id, lerngruppe_id, datum, bezeichnung, gewicht, art FROM erfassung WHERE lerngruppe_id = ? "
-            "ORDER BY datum, id", (lerngruppe_id,))]
+            f"SELECT {self._FELDER} FROM erfassung WHERE lerngruppe_id = ? ORDER BY datum, id", (lerngruppe_id,))]
 
     def spalte(self, spalte_id: int) -> Spalte:
-        z = self.v.execute("SELECT id, lerngruppe_id, datum, bezeichnung, gewicht, art FROM erfassung WHERE id = ?",
-                           (spalte_id,)).fetchone()
+        z = self.v.execute(f"SELECT {self._FELDER} FROM erfassung WHERE id = ?", (spalte_id,)).fetchone()
         if z is None:
             raise StundenFehler("Diese Spalte gibt es nicht mehr.")
         return self._spalte(z)
@@ -177,22 +193,48 @@ class Stunden:
             raise StundenFehler(f"Unbekannte Art: {art}")
         return bezeichnung
 
+    @staticmethod
+    def _raster_json(raster: Raster | None) -> str | None:
+        if raster is None:
+            return None
+        try:
+            raster.pruefe()
+        except RasterFehler as e:
+            raise StundenFehler(str(e)) from None
+        return raster.als_json()
+
     def lege_spalte_an(self, lerngruppe_id: int, datum: date, bezeichnung: str = "", gewicht: float = 1.0,
-                       art: str = "symbol") -> Spalte:
+                       art: str = "symbol", raster: Raster | None = None) -> Spalte:
+        """Neue Spalte. Mit `raster` wird sie eine Spalte für das Bewertungsraster (Art „note“)."""
+        if raster is not None:
+            art = "note"
         bezeichnung = self._pruefe(bezeichnung, gewicht, art)
         with self.v:
-            c = self.v.execute("INSERT INTO erfassung (lerngruppe_id, datum, bezeichnung, gewicht, art) "
-                               "VALUES (?, ?, ?, ?, ?)", (lerngruppe_id, datum.isoformat(), bezeichnung, gewicht, art))
+            c = self.v.execute("INSERT INTO erfassung (lerngruppe_id, datum, bezeichnung, gewicht, art, raster) "
+                               "VALUES (?, ?, ?, ?, ?, ?)", (lerngruppe_id, datum.isoformat(), bezeichnung, gewicht,
+                                                             art, self._raster_json(raster)))
         return self.spalte(c.lastrowid)
 
-    def aendere_spalte(self, spalte_id: int, datum: date, bezeichnung: str, gewicht: float, art: str) -> Spalte:
+    def aendere_spalte(self, spalte_id: int, datum: date, bezeichnung: str, gewicht: float, art: str,
+                       raster=_GLEICH) -> Spalte:
         alt = self.spalte(spalte_id)
+        if raster is _GLEICH:
+            raster = alt.raster if art == "note" else None
+        if raster is not None:
+            art = "note"
         bezeichnung = self._pruefe(bezeichnung, gewicht, art)
-        if art != alt.art and self.anzahl(spalte_id):
+        belegt = self.anzahl(spalte_id) or self.v.execute(
+            "SELECT COUNT(*) FROM rasterbewertung WHERE erfassung_id = ?", (spalte_id,)).fetchone()[0]
+        if art != alt.art and belegt:
             raise StundenFehler("Die Art (++ bis –– oder Noten) lässt sich nur bei einer leeren Spalte ändern.")
+        if (raster is None) != (alt.raster is None) and belegt:
+            raise StundenFehler("Ob die Spalte ein Bewertungsraster hat, lässt sich nur bei einer leeren Spalte ändern.")
+        if raster is not None and alt.raster is not None and belegt and raster.als_json() != alt.raster.als_json():
+            raise StundenFehler("Das Raster lässt sich nur ändern, solange noch niemand bewertet ist.")
         with self.v:
-            self.v.execute("UPDATE erfassung SET datum = ?, bezeichnung = ?, gewicht = ?, art = ? WHERE id = ?",
-                           (datum.isoformat(), bezeichnung, gewicht, art, spalte_id))
+            self.v.execute("UPDATE erfassung SET datum = ?, bezeichnung = ?, gewicht = ?, art = ?, raster = ? "
+                           "WHERE id = ?", (datum.isoformat(), bezeichnung, gewicht, art, self._raster_json(raster),
+                                            spalte_id))
             if datum != alt.datum:
                 self.v.execute("UPDATE beobachtung SET datum = ? WHERE erfassung_id = ?",
                                (datum.isoformat(), spalte_id))
@@ -207,7 +249,7 @@ class Stunden:
 
     def tagesspalte(self, lerngruppe_id: int, datum: date, anlegen: bool = False) -> Spalte | None:
         """Die Spalte „Stunde an diesem Tag“: die erste ohne Text mit ++ bis ––, auf Wunsch neu angelegt."""
-        z = self.v.execute("SELECT id, lerngruppe_id, datum, bezeichnung, gewicht, art FROM erfassung "
+        z = self.v.execute(f"SELECT {self._FELDER} FROM erfassung "
                            "WHERE lerngruppe_id = ? AND datum = ? AND bezeichnung = '' AND art = 'symbol' "
                            "ORDER BY id LIMIT 1", (lerngruppe_id, datum.isoformat())).fetchone()
         if z is not None:
@@ -244,6 +286,8 @@ class Stunden:
         if wert is None:
             with self.v:
                 self.v.execute("DELETE FROM beobachtung WHERE erfassung_id = ? AND schueler_id = ?",
+                               (spalte_id, schueler_id))
+                self.v.execute("DELETE FROM rasterbewertung WHERE erfassung_id = ? AND schueler_id = ?",
                                (spalte_id, schueler_id))
             return
         if s.noten:
@@ -294,6 +338,70 @@ class Stunden:
         if s is None:
             return {}
         return {sid: b for (sid, sp), b in self.eintraege(lerngruppe_id).items() if sp == s.id}
+
+    # ---- Bewertungsraster ------------------------------------------------------------------------
+    def _system(self, lerngruppe_id: int) -> Notensystem:
+        return Notensystem.von(self.v.execute("SELECT notensystem FROM lerngruppe WHERE id = ?",
+                                              (lerngruppe_id,)).fetchone()[0])
+
+    def bewertungen(self, lerngruppe_id: int) -> dict[tuple[int, int], Bewertung]:
+        """(Schüler-ID, Spalten-ID) → Bewertung im Raster (auch unvollständige)."""
+        system = self._system(lerngruppe_id)
+        spalten = {sp.id: sp for sp in self.spalten(lerngruppe_id) if sp.ist_raster}
+        erg = {}
+        for eid, sid, stufen, kommentar, manuell in self.v.execute(
+                "SELECT r.erfassung_id, r.schueler_id, r.stufen, r.kommentar, r.note_manuell FROM rasterbewertung r "
+                "JOIN erfassung e ON e.id = r.erfassung_id WHERE e.lerngruppe_id = ?", (lerngruppe_id,)):
+            sp = spalten.get(eid)
+            if sp is None:
+                continue
+            try:
+                wahl = sp.raster.pruefe_wahl(json.loads(stufen))
+            except (ValueError, RasterFehler):
+                wahl = [None] * len(sp.raster.kriterien)
+            erg[(sid, eid)] = Bewertung(tuple(wahl), kommentar, Note.lies(manuell) if manuell else None,
+                                        sp.raster.note(wahl, system))
+        return erg
+
+    def bewertung(self, spalte_id: int, schueler_id: int) -> Bewertung | None:
+        sp = self.spalte(spalte_id)
+        return self.bewertungen(sp.lerngruppe_id).get((schueler_id, spalte_id))
+
+    def bewerte(self, spalte_id: int, schueler_id: int, wahl: list[int | None], kommentar: str = "",
+                note_manuell: Note | None = None) -> Bewertung | None:
+        """Speichert die Bewertung einer Person im Raster und setzt die Note der Zelle (berechnet oder
+        festgesetzt). Ganz leer (keine Stufe, kein Kommentar, keine Note) → Eintrag wird gelöscht."""
+        sp = self.spalte(spalte_id)
+        if not sp.ist_raster:
+            raise StundenFehler("Diese Spalte hat kein Bewertungsraster.")
+        system = self._system(sp.lerngruppe_id)
+        try:
+            wahl = sp.raster.pruefe_wahl(wahl)
+        except RasterFehler as e:
+            raise StundenFehler(str(e)) from None
+        kommentar = kommentar.strip()
+        if len(kommentar) > 2000:
+            raise StundenFehler("Der Kommentar ist höchstens 2000 Zeichen lang.")
+        if note_manuell is not None and isinstance(note_manuell, Punkte) != system.sek2:
+            raise StundenFehler("In der Oberstufe werden Punkte (0–15) vergeben, sonst Noten (1–6).")
+        if all(w is None for w in wahl) and not kommentar and note_manuell is None:
+            self.trage_ein(spalte_id, schueler_id, None)
+            return None
+        berechnet = sp.raster.note(wahl, system)
+        note = note_manuell or berechnet
+        with self.v:
+            self.v.execute(
+                "INSERT INTO rasterbewertung (erfassung_id, schueler_id, stufen, kommentar, note_manuell) "
+                "VALUES (?, ?, ?, ?, ?) ON CONFLICT (erfassung_id, schueler_id) DO UPDATE SET stufen = excluded.stufen, "
+                "kommentar = excluded.kommentar, note_manuell = excluded.note_manuell",
+                (spalte_id, schueler_id, json.dumps(wahl), kommentar,
+                 note_manuell.speicher if note_manuell else None))
+            if note is None:
+                self.v.execute("DELETE FROM beobachtung WHERE erfassung_id = ? AND schueler_id = ?",
+                               (spalte_id, schueler_id))
+        if note is not None:
+            self.trage_ein(spalte_id, schueler_id, note)
+        return Bewertung(tuple(wahl), kommentar, note_manuell, berechnet)
 
     # ---- Auswertung ------------------------------------------------------------------------------
     def schnitt(self, lerngruppe_id: int, schueler_id: int, von: date, bis: date,

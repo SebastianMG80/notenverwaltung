@@ -226,6 +226,23 @@ def erzeuge(ziel: Path) -> None:
             if i % 2 == 0:
                 st.trage_ein(ref.id, m.schueler.id, 1 + i % 5)
 
+    # --- ab 1.6: Bewertungsraster (eigene Vorlage, Rasterspalte, vollständig / unvollständig / festgesetzt)
+    if Stunden is not None and hasattr(Stunden, "bewerte"):
+        from notenverwaltung.modell.raster import Raster, Vorlagen
+
+        vl = Vorlagen(v)
+        kurz = vl.hole(vl.speichere(None, "Kurzvortrag", Raster.aus_daten({"kriterien": [
+            {"titel": "Inhalt", "gewicht": 2, "stufen": [{"text": "lückenhaft", "punkte": 0},
+                                                         {"text": "teilweise", "punkte": 1},
+                                                         {"text": "vollständig", "punkte": 2}]},
+            {"titel": "Vortrag", "gewicht": 1, "stufen": [{"text": "abgelesen", "punkte": 0},
+                                                          {"text": "frei", "punkte": 2}]}]})))
+        rs = st.lege_spalte_an(ek.id, date(2026, 10, 1), "Vortrag", 2,
+                               raster=kurz.raster.mit_schluessel(Notenschluessel.standard(), kurz.name))
+        st.bewerte(rs.id, ek_mitglieder[0].schueler.id, [2, 1], "Sehr anschaulich – weiter so!")
+        st.bewerte(rs.id, ek_mitglieder[1].schueler.id, [1, None])
+        st.bewerte(rs.id, ek_mitglieder[2].schueler.id, [0, 0], "Nachgereicht", n("4"))
+
     db.setze_meta("versionsdatei", __version__)
     db.schliessen()
     ziel.with_suffix(".json").write_text(json.dumps(inhalt(pfad), ensure_ascii=False, indent=1, sort_keys=True),
@@ -267,6 +284,14 @@ def _sicht(v) -> dict:
                 gruppe["schnellerfassung"] = {
                     name(m): st.schnitt(g.id, m.schueler.id, jahr.beginn, jahr.ende).text()
                     for m in sd.mitglieder(g.id)}
+            if _St is not None and hasattr(_St, "bewertungen"):         # ab 1.6: Bewertungsraster
+                st = _St(v)
+                spalten = {sp.id: sp for sp in st.spalten(g.id)}
+                personen = {m.schueler.id: m for m in sd.mitglieder(g.id)}
+                gruppe["raster"] = sorted(
+                    [name(personen[sid]), spalten[eid].bezeichnung, list(b.wahl), b.kommentar,
+                     b.note.kurz if b.note else None]
+                    for (sid, eid), b in st.bewertungen(g.id).items())
             gruppe["zeugnis"] = [
                 [name(z.mitglied), {k: (round(x.wert, 6) if x.wert is not None else None)
                                     for k, x in sorted(z.vorschlag.items())},

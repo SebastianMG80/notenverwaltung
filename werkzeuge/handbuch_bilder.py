@@ -166,6 +166,16 @@ def beispieldatenbank(ordner: Path):
     karte = st.lege_spalte_an(ek.id, date(2026, 11, 12), "Karte", 2, "note")     # Spalte mit Text, Gewicht, Noten
     for sid in ids82[:19:2]:
         st.trage_ein(karte.id, sid, Note.aus_kurz(zufall.choice(noten)))
+    # Bewertungsraster: Referate in Erdkunde
+    from notenverwaltung.modell.noten import Notenschluessel
+    from notenverwaltung.modell.raster import Vorlagen
+
+    vorlage = Vorlagen(v).alle()[0]
+    referat = st.lege_spalte_an(ek.id, date(2026, 11, 13), "Referat", 2,
+                                raster=vorlage.raster.mit_schluessel(Notenschluessel.standard(), vorlage.name))
+    for k, sid in enumerate(ids82[:6]):
+        wahl = [min(3, max(0, round(zufall.gauss(2.2 - 0.25 * k, 0.6)))) for _ in vorlage.raster.kriterien]
+        st.bewerte(referat.id, sid, wahl, "Gut recherchiert, übe noch, frei zu sprechen." if k == 0 else "")
     zg.uebernimm_vorschlaege(d82.id, "q1")
     zg.uebernimm_vorschlaege(lk.id, "q1")
 
@@ -460,6 +470,34 @@ def main(filter_: str = "") -> int:
     kl = v.findChildren(QComboBox)[0]
     foto("42_klassenuebersicht", v, [(kl, "1"), (kz, "2")], filter_=F)
     v.close()
+    # Bewertungsraster: Bewerten, Rückmeldezettel, Vorlagen
+    from notenverwaltung.ui import raster_dialoge
+
+    f.oeffne_gruppe(b["ek"].id, "muendlich")
+    s = f.seite_gruppe
+    s.reiter.setCurrentWidget(s.stunden)
+    sz = s.stunden
+    sz.zeitraum.setCurrentIndex(sz.zeitraum.count() - 1)
+    referat = next(x for x in sz.modell.spalten if x.ist_raster)
+    spalte = FEST + sz.modell.spalten.index(referat)
+    raster_dialoge.RasterBewertenDialog.exec = lambda self: self.show()
+    sz.bewerten(sz.modell.index(0, spalte))
+    bd = sz._bewerten_dialog
+    bd.resize(1080, 640)
+    foto("43_raster_bewerten", bd, [(bd.tabelle, "1"), (bd.summe, "2"), (bd.kommentar, "3")], filter_=F)
+    bd._geaendert = False
+    bd.close()
+    sz.rueckmeldezettel(referat)
+    v = sz._zettel_dialog
+    v.resize(1180, 820)
+    foto("44_raster_zettel", v, filter_=F)
+    v.close()
+    vd = raster_dialoge.VorlagenDialog(raster_dialoge.Vorlagen(db.verbindung), f)
+    vd.resize(1180, 560)
+    vd.show()
+    foto("45_raster_vorlagen", vd, [(vd.tabelle, "1")], filter_=F)
+    vd._geaendert = False
+    vd.close()
     VorschauDialog.exec = zeige_nur
     gd = GewichtungDialog(Zeugnis(db.verbindung), b["d82"], f)
     gd.show()

@@ -232,7 +232,7 @@ oder selten du willst:</p>
 <ul>
 <li>Datum wählen, <b>Stunde hinzufügen</b>, dann tippen: <b>++ + o - --</b> oder <b>1</b> bis <b>5</b>. Enter springt
 nach unten. Entf löscht, Rechtsklick: Auswahl per Maus und eine Notiz (✎).</li>
-<li><b>Spalte mit Text …</b> legt eine Spalte mit kurzem Text an, z. B. „a1“ für die erste Aufgabe, dazu ein
+<li><b>Spalte …</b> legt eine Spalte mit kurzem Text an, z. B. „a1“ für die erste Aufgabe, dazu ein
 <b>Gewicht</b> (2 = zählt doppelt) und die Art: <b>++ bis ––</b> oder echte <b>Noten</b> (1–6 mit Tendenz, in der
 Oberstufe Punkte). Am selben Tag gehen beliebig viele Spalten. Doppelklick auf die Überschrift ändert Text, Datum
 und Gewicht; Rechtsklick auf die Überschrift löscht die Spalte.</li>
@@ -244,6 +244,23 @@ Punkte zählen genau mit ihrem Wert.</li>
 Klammern in leeren Feldern; Rechtsklick → übernehmen. Oder hier „Ø als Note übernehmen …“ für alle
 ohne Note. Vorhandene Noten bleiben immer unverändert.</li>
 <li>Schneller per <a href="#sitzplan">Sitzplan</a>: Platz antippen, Bewertung wählen.</li>
+</ul>
+<h3>Bewertungsraster (Referat, Projekt, Plakat …)</h3>
+<ul>
+<li><b>Raster …</b> legt eine Spalte mit einem Raster an: Kriterien mit Gewicht und beschriebenen Stufen
+(z. B. 0–3 Punkte). Mitgeliefert sind Vorlagen für Referat, Projekt, Plakat und Programmierprojekt; eigene Vorlagen
+unter <b>Bearbeiten → Vorlagen für Bewertungsraster …</b> (erste Zeile: Punkte je Stufe, darunter je Kriterium Name,
+Gewicht und kurze Beschreibungen).</li>
+<li><b>Doppelklick oder Enter</b> auf eine Zelle öffnet das Raster: Stufe anklicken (oder Ziffer tippen),
+Punkte und Note stehen darunter. Die Note entsteht über den Standard-Notenschlüssel – wie bei einer Klassenarbeit
+– und lässt sich festsetzen. Kommentar mit Textbausteinen (Strg+Leertaste; {Stärken} und {Übungsbedarf} kommen aus
+dem Raster). „Speichern und weiter“ geht zur nächsten Person, <b>Übertragen auf …</b> trägt dieselbe Bewertung bei
+weiteren Personen ein (Gruppenarbeit).</li>
+<li>In der Zelle steht die Note (✎ = Kommentar); „2/6“ heißt: 2 von 6 Kriterien bewertet, noch keine Note. Die Note
+zählt wie jede andere mit dem Gewicht der Spalte im Durchschnitt.</li>
+<li><b>Rechtsklick auf die Überschrift → Rückmeldezettel drucken …</b>: je Person das Raster mit markierter Stufe,
+Punkten, Note und Kommentar – zwei Zettel je Seite, wenn sie passen.</li>
+<li>Die Spalte behält eine Kopie des Rasters: Spätere Änderungen an der Vorlage verändern keine Bewertungen.</li>
 </ul>
 """),
     Thema("sitzplan", "Sitzplan", """
@@ -553,6 +570,7 @@ JE_KLASSE: dict[str, str] = {
     "EinstellungenDialog": "einstellungen", "SchluesselDialog": "schluessel",
     "DruckDialog": "drucken",
     "MuendlichTab": "muendlich", "ZeitraeumeDialog": "muendlich", "StundenTab": "schnellerfassung", "SpaltenDialog": "schnellerfassung",
+    "RasterBewertenDialog": "schnellerfassung", "VorlagenDialog": "schnellerfassung", "UebertragenDialog": "schnellerfassung",
     "SitzplanTab": "sitzplan",
     "NotenTab": "noten", "GewichtungDialog": "noten",
     "ImportAssistent": "import", "JahreswechselAssistent": "jahreswechsel", "KiDialog": "ki",
