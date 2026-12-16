@@ -276,3 +276,31 @@ def test_gruppe_und_rueckmeldebogen(klasse, tmp_path):
     text = subprocess.run(["pdftotext", "-enc", "UTF-8", str(als_pdf(Rueckmeldebogen(ar, d.ergebnis, schueler_ids=[ids["Graf, Ole"]]),
                                                                    tmp_path / "b.pdf")), "-"], capture_output=True, text=True).stdout
     assert "Mikrowelle richtig" in text and "Waschmaschine" not in text and "Gruppe B" in text
+
+
+def test_nachschreiben_in_vorhandene_arbeit(klasse):
+    """Nachschreiber:innen (Gruppe C) kommen später per „In … übernehmen“ dazu: Punkte, Gruppe, „fehlt“ wird aufgehoben."""
+    from notenverwaltung.ui.ki_dialog import KiDialog
+
+    ar, jahr, g, ids = klasse
+    d2 = json.loads(json.dumps(FORMAT2))
+    d2["ergebnisse"] = [{"nachname": "Graf", "vorname": "Ole", "punkte": [2, 3], "gruppe": "A"},
+                        {"nachname": "Petersen", "vorname": "Jonte", "punkte": [None, None], "status": "fehlt"},
+                        {"nachname": "Yılmaz", "vorname": "Emre", "punkte": [None, None], "status": "fehlt"}]
+    d = KiDialog(ar, jahr, g)
+    d.antwort.setPlainText(json.dumps(d2))
+    d._neu()
+    arbeit_id = d.ergebnis.id
+    ar.setze_teilnahme(arbeit_id, ids["Yılmaz, Emre"], status="nachschreiben")
+    erg = {e.mitglied.schueler.nachname: e for e in ar.ergebnisse(arbeit_id)}
+    assert erg["Petersen"].status == "fehlt" and erg["Yılmaz"].status == "nachschreiben"
+    # Später: vollständiger Export mit Gruppe C für beide Nachschreiber:innen
+    d2["ergebnisse"][1:] = [{"nachname": "Petersen", "vorname": "Jonte", "punkte": [1, 2], "gruppe": "C"},
+                            {"nachname": "Yılmaz", "vorname": "Emre", "punkte": [0, 1], "gruppe": "C"}]
+    d = KiDialog(ar, jahr, g, arbeit=ar.arbeit(arbeit_id))
+    d.antwort.setPlainText(json.dumps(d2))
+    d._ergebnisse_eintragen(arbeit_id)
+    erg = {e.mitglied.schueler.nachname: e for e in ar.ergebnisse(arbeit_id)}
+    assert erg["Petersen"].status == "" and erg["Petersen"].gruppe == "C" and erg["Petersen"].summe == 3
+    assert erg["Yılmaz"].status == "" and erg["Yılmaz"].summe == 1
+    assert erg["Graf"].summe == 5 and erg["Graf"].gruppe == "A"

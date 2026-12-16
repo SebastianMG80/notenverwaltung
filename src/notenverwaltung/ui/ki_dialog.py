@@ -332,12 +332,17 @@ class KiDialog(QDialog):
         if not self.ki or not self.ki.ergebnisse:
             return
         aufgaben = self.ar.aufgaben(arbeit_id)       # gleiche Reihenfolge wie in der Datei
+        bisher = {x.mitglied.schueler.id: x.status for x in self.ar.ergebnisse(arbeit_id)}
         for e, sid in self.zuordnung():
             if sid is None:
                 continue
             for aufgabe, wert in zip(aufgaben, e.punkte):
                 if wert is not None:
                     self.ar.setze_punkte(aufgabe.id, sid, wert)
-            if e.status == "fehlt" or e.gruppe:
-                self.ar.setze_teilnahme(arbeit_id, sid, status="fehlt" if e.status == "fehlt" else None,
-                                        gruppe=e.gruppe or None)
+            status = None                            # None = unverändert lassen
+            if e.status == "fehlt":
+                status = "fehlt"
+            elif any(w is not None for w in e.punkte) and bisher.get(sid) in ("fehlt", "nachschreiben"):
+                status = ""                          # hat nachgeschrieben (z. B. Gruppe C) → „fehlt“ aufheben
+            if status is not None or e.gruppe:
+                self.ar.setze_teilnahme(arbeit_id, sid, status=status, gruppe=e.gruppe or None)
