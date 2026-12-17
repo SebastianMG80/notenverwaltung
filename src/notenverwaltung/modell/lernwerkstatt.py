@@ -40,6 +40,7 @@ class LwErgebnis:
     punkte: float = 0.0
     max: float = 0.0
     offen: int = 0
+    note: str = ""      # feste Note (Bewertungsbogen der Lernwerkstatt, z. B. „2-“); gilt in Sek-I-Gruppen statt der Prozente
 
 
 @dataclass(frozen=True)
@@ -93,8 +94,14 @@ def lies_datei(text: str) -> LwDatei:
                 p = float(r["prozent"])
                 if not 0 <= p <= 100:
                     raise LwFehler(f"Ungültiger Prozentwert {p}.")
+                note = str(r.get("note") or "").strip()
+                if note:
+                    try:
+                        Note.lies(note)
+                    except (ValueError, KeyError):
+                        raise LwFehler(f"Ungültige Note „{note}“.")
                 erg.append(LwErgebnis(normal_code(r["code"]), str(r.get("name") or "").strip(), p, float(r.get("punkte", 0)),
-                                      float(r.get("max", 0)), int(r.get("offen", 0))))
+                                      float(r.get("max", 0)), int(r.get("offen", 0)), note))
             bez = " ".join(str(e.get("bezeichnung", "LW")).split())[:20]
             gewicht = float(e.get("gewicht", 1) or 1)
             if not 0 < gewicht <= 10:
@@ -199,9 +206,11 @@ class Lernwerkstatt:
     def bekannte_spalten(self, lerngruppe_id: int) -> dict[str, int]:
         return {k: e for k, e in self.v.execute("SELECT schluessel, erfassung_id FROM lw_spalte WHERE lerngruppe_id = ?", (lerngruppe_id,))}
 
-    def _note(self, lerngruppe_id: int, prozent: float) -> Note:
-        system = self.v.execute("SELECT notensystem FROM lerngruppe WHERE id = ?", (lerngruppe_id,)).fetchone()[0]
-        return Arbeiten(self.v).standard_schluessel(system or "sek1").note(prozent, 100)
+    def _note(self, lerngruppe_id: int, prozent: float, fest: str = "") -> Note:
+        system = self.v.execute("SELECT notensystem FROM lerngruppe WHERE id = ?", (lerngruppe_id,)).fetchone()[0] or "sek1"
+        if fest and system == "sek1":                 # Projektnote aus dem Bewertungsbogen: genau diese Note
+            return Note.lies(fest)
+        return Arbeiten(self.v).standard_schluessel(system).note(prozent, 100)
 
     def einlesen(self, lerngruppe_id: int, datei: LwDatei, zuordnung: dict[str, int]) -> Bericht:
         """`zuordnung`: Code → schueler_id (nur zugeordnete werden übernommen; die Zuordnung wird gemerkt)."""
@@ -236,7 +245,7 @@ class Lernwerkstatt:
                 if schueler is None:
                     b.ohne_person += 1
                     continue
-                note = self._note(lerngruppe_id, r.prozent)
+                note = self._note(lerngruppe_id, r.prozent, r.note)
                 jetzt = eintraege.get(schueler)
                 if jetzt is not None and jetzt.note is not None and (schueler not in zuletzt or jetzt.note.speicher != zuletzt[schueler]):
                     if jetzt.note.speicher != note.speicher:
@@ -248,7 +257,8 @@ class Lernwerkstatt:
                     b.gleich += 1
                 else:
                     b.aktualisiert += 1
-                notiz = f"{r.prozent:g} % ({r.punkte:g}/{r.max:g} P.)".replace(".", ",") + (f", {r.offen} offen" if r.offen else "")
+                notiz = ("Bewertungsbogen der Lernwerkstatt" if r.note else
+                         f"{r.prozent:g} % ({r.punkte:g}/{r.max:g} P.)".replace(".", ",") + (f", {r.offen} offen" if r.offen else ""))
                 self.st.trage_ein(sp.id, schueler, note, notiz)
                 with self.v:
                     self.v.execute("INSERT INTO lw_wert (erfassung_id, schueler_id, note, prozent) VALUES (?, ?, ?, ?) "

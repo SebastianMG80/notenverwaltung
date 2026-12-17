@@ -267,7 +267,8 @@ Punkten, Note und Kommentar – zwei Zettel je Seite, wenn sie passen.</li>
 Zeitraum oder feiner je Reihe, Abschnitt oder Aufgabe. <b>„Lernwerkstatt …“</b> (unten rechts) liest sie ein:</p>
 <ul>
 <li>Jeder Eintrag wird eine Notenspalte (Text wie „LW ki“, Datum, Gewicht aus der Datei). Die Prozente rechnet der
-Standard-Notenschlüssel um (Sek II: Punkte); in der Notiz stehen Prozent und Punkte.</li>
+Standard-Notenschlüssel um (Sek II: Punkte); in der Notiz stehen Prozent und Punkte. Die Projektnote aus dem
+Bewertungsbogen („LW Projekt“) bringt ihre Note fertig mit und wird in Sek I genau so übernommen.</li>
 <li>Codes der Lernwerkstatt ordnest du einmal den Schüler:innen zu (Vorschläge nach dem Namen aus der
 Zuordnungsdatei: gelb = bitte prüfen, rot = nicht gefunden). Die Zuordnung wird gemerkt.</li>
 <li>Liest du später eine neuere Datei ein, werden <b>dieselben Spalten aktualisiert</b> – nichts kommt doppelt.

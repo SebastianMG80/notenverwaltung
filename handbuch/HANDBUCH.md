@@ -1,6 +1,6 @@
 # Notenverwaltung – Handbuch
 
-**Für Version 1.4** · Stand November 2026
+**Für Version 1.7** · Stand Dezember 2026
 
 Die Notenverwaltung führt deine Noten für ein ganzes Schuljahr: Klassenarbeiten und Klausuren mit Punkten,
 mündliche Noten, Quartals- und Halbjahresnoten mit Vorschlägen, Rückmeldungen, Sitzpläne und Ausdrucke. Alles
@@ -494,7 +494,8 @@ eigenen, mit ★ markierten Spalten.
 In der Schnellerfassung liest **Lernwerkstatt …** (unten rechts) die Datei ein. Beim ersten Mal ordnest du die Codes der
 Lernwerkstatt den Schüler:innen zu – das Programm schlägt nach den Namen aus der Zuordnungsdatei vor (gelb: bitte
 prüfen, rot: nicht gefunden) und merkt sich die Zuordnung. Jeder Eintrag wird eine Notenspalte; die Prozente rechnet
-der Standard-Notenschlüssel um, Prozent und Punkte stehen in der Notiz.
+der Standard-Notenschlüssel um, Prozent und Punkte stehen in der Notiz. Eine **Projektnote aus dem Bewertungsbogen**
+der Lernwerkstatt (Eintrag „LW Projekt“) bringt ihre Note fertig mit; sie wird in Sek-I-Gruppen genau so übernommen.
 
 Liest du später eine neuere Datei ein, werden **dieselben Spalten aktualisiert**, es entstehen keine doppelten
 Spalten. Hast du eine Note in einer solchen Spalte von Hand geändert, bleibt sie stehen; das Programm meldet sie.

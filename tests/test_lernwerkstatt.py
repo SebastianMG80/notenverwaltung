@@ -85,6 +85,26 @@ def test_einlesen_mit_gedaechtnis(welt):
     assert b.neue_spalten == 1 and len(st.spalten(g.id)) == 1
 
 
+def test_feste_note_aus_bewertungsbogen(welt):
+    db, sd, g, g2, ids = welt
+    lw = Lernwerkstatt(db.verbindung)
+    st = Stunden(db.verbindung)
+    roh = json.loads(datei({("AAA-111", "Lena Mü."): 70.5}, schluessel="lw|LW|g2|bogen|technik-projekt", bez="LW Projekt"))
+    roh["eintraege"][0]["ergebnisse"][0]["note"] = "2-"
+    d = lies_datei(json.dumps(roh))
+    assert d.eintraege[0].ergebnisse[0].note == "2-"
+    lw.einlesen(g.id, d, {"AAA111": ids[0]})
+    sp = st.spalten(g.id)[0]
+    e = st.eintraege(g.id)[(ids[0], sp.id)]
+    assert e.note == Note.lies("2-") and "Bewertungsbogen" in e.notiz
+    # Sek II: feste Sek-I-Note gilt nicht, dort zählen die Prozente
+    lw.einlesen(g2.id, d, {"AAA111": ids[0]})
+    assert isinstance(st.eintraege(g2.id)[(ids[0], st.spalten(g2.id)[0].id)].note, Punkte)
+    roh["eintraege"][0]["ergebnisse"][0]["note"] = "7+"
+    with pytest.raises(LwFehler):
+        lies_datei(json.dumps(roh))
+
+
 def test_sek2_punkte(welt):
     db, sd, _, g2, ids = welt
     lw = Lernwerkstatt(db.verbindung)
