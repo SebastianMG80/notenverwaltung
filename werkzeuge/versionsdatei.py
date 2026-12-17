@@ -243,6 +243,19 @@ def erzeuge(ziel: Path) -> None:
         st.bewerte(rs.id, ek_mitglieder[1].schueler.id, [1, None])
         st.bewerte(rs.id, ek_mitglieder[2].schueler.id, [0, 0], "Nachgereicht", n("4"))
 
+    # --- ab 1.7: Noten aus der Lernwerkstatt (Gedächtnis für Spalten, Codes und eingelesene Noten)
+    try:
+        from notenverwaltung.modell.lernwerkstatt import Lernwerkstatt, lies_datei
+    except ImportError:
+        Lernwerkstatt = None
+    if Lernwerkstatt is not None:
+        lw_datei = lies_datei(json.dumps({"format": "lernwerkstatt-noten-1", "quelle": {"seite": "Lernwerkstatt"}, "eintraege": [
+            {"schluessel": "lw|Lernwerkstatt|g1|reihe|ki", "bezeichnung": "LW ki", "titel": "Wie Maschinen lernen",
+             "datum": "2026-12-17", "gewicht": 1, "zusatz": False,
+             "ergebnisse": [{"code": "K7M-4PQ", "name": "x", "punkte": 17, "max": 20, "prozent": 85},
+                            {"code": "ABC-234", "name": "y", "punkte": 9, "max": 20, "prozent": 45}]}]}))
+        Lernwerkstatt(v).einlesen(ek.id, lw_datei, {"K7M4PQ": ek_mitglieder[0].schueler.id, "ABC234": ek_mitglieder[1].schueler.id})
+
     db.setze_meta("versionsdatei", __version__)
     db.schliessen()
     ziel.with_suffix(".json").write_text(json.dumps(inhalt(pfad), ensure_ascii=False, indent=1, sort_keys=True),

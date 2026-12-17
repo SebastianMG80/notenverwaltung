@@ -285,6 +285,28 @@ MIGRATIONEN: list[str] = [
         PRIMARY KEY (erfassung_id, schueler_id)
     );
     """ + vorlagen_sql(),
+    # 15 (Version 1.7): Noten aus der Lernwerkstatt – Gedächtnis für wiederholtes Einlesen
+    """
+    CREATE TABLE lw_spalte (                               -- Eintrag der Lernwerkstatt → Spalte der Schnellerfassung
+        lerngruppe_id   INTEGER NOT NULL REFERENCES lerngruppe(id) ON DELETE CASCADE,
+        schluessel      TEXT NOT NULL,
+        erfassung_id    INTEGER NOT NULL REFERENCES erfassung(id) ON DELETE CASCADE,
+        PRIMARY KEY (lerngruppe_id, schluessel)
+    );
+    CREATE TABLE lw_person (                               -- Code der Lernwerkstatt → Schüler:in
+        lerngruppe_id   INTEGER NOT NULL REFERENCES lerngruppe(id) ON DELETE CASCADE,
+        code            TEXT NOT NULL,
+        schueler_id     INTEGER NOT NULL REFERENCES schueler(id) ON DELETE CASCADE,
+        PRIMARY KEY (lerngruppe_id, code)
+    );
+    CREATE TABLE lw_wert (                                 -- zuletzt eingelesene Note (erkennt Änderungen von Hand)
+        erfassung_id    INTEGER NOT NULL REFERENCES erfassung(id) ON DELETE CASCADE,
+        schueler_id     INTEGER NOT NULL REFERENCES schueler(id) ON DELETE CASCADE,
+        note            TEXT NOT NULL,
+        prozent         REAL,
+        PRIMARY KEY (erfassung_id, schueler_id)
+    );
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONEN)

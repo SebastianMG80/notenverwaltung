@@ -41,6 +41,9 @@ BEZEICHNUNG = {
     "rasterbewertung": "Bewertungsraster",
     "raster_vorlage": "Vorlage für Bewertungsraster",
     "erfassung": "Spalte der Schnellerfassung",
+    "lw_spalte": "Lernwerkstatt",
+    "lw_person": "Lernwerkstatt",
+    "lw_wert": "Lernwerkstatt",
     "meta": "Einstellungen",
 }
 

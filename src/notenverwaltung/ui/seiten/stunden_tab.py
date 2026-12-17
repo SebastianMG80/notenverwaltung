@@ -401,6 +401,10 @@ class StundenTab(QWidget):
         raster.setToolTip("Spalte mit Bewertungsraster für Referat, Projekt, Plakat … – Kriterien anklicken, "
                           "die Note wird berechnet (Vorlagen: Bearbeiten → Vorlagen für Bewertungsraster)")
         raster.clicked.connect(lambda: self.spalte_hinzufuegen(raster=True))
+        lw = self.k_lernwerkstatt = QPushButton("Lernwerkstatt …")
+        lw.setToolTip("Noten aus der Lernwerkstatt einlesen (Datei aus dem Bewertungsprogramm). Wiederholtes Einlesen "
+                      "aktualisiert dieselben Spalten.")
+        lw.clicked.connect(self.lernwerkstatt)
         self.k_uebernehmen = QPushButton("Ø als Note übernehmen …")
         self.k_uebernehmen.setToolTip("Für alle ohne mündliche Note in diesem Zeitraum den Vorschlag aus der "
                                       "Schnellerfassung eintragen. Vorhandene Noten bleiben.")
@@ -436,7 +440,10 @@ class StundenTab(QWidget):
         lay.addLayout(oben)
         lay.addWidget(self.raster, 1)
         lay.addWidget(self.meldung)
-        lay.addWidget(self.hilfe)
+        unten = QHBoxLayout()
+        unten.addWidget(self.hilfe, 1)
+        unten.addWidget(lw, 0, Qt.AlignmentFlag.AlignBottom)
+        lay.addLayout(unten)
 
     # ---- Anzeige ---------------------------------------------------------------------------------
     def zeige(self, sd: Stammdaten, jahr: Schuljahr, gruppe: Lerngruppe) -> None:
@@ -704,6 +711,16 @@ class StundenTab(QWidget):
             if note is not None:
                 liste.append((m, note))
         return liste
+
+    def lernwerkstatt(self, pfad: str | None = None) -> None:
+        if self.gruppe is None or self.sd is None:
+            return
+        from notenverwaltung.ui.lernwerkstatt_dialog import LernwerkstattDialog
+        d = LernwerkstattDialog(self.sd, self.gruppe, self, pfad)
+        if d.exec() and d.bericht is not None:
+            self._laden()
+            self.meldung.setze("Lernwerkstatt: " + d.bericht.text(), "warnung" if d.bericht.von_hand else "ok")
+            self.geaendert.emit()
 
     def uebernehmen(self) -> None:
         z = self.aktueller_zeitraum()

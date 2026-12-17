@@ -484,6 +484,23 @@ angelegte Spalten behalten ihr Raster, damit sich keine Noten nachträglich vers
 
 ![Vorlagen für Bewertungsraster ①](bilder/45_raster_vorlagen.png)
 
+### Noten aus der Lernwerkstatt
+
+Wer mit der Lernwerkstatt arbeitet (Aufgaben und Wissenschecks auf der Webseite), bewertet die Abgaben im
+Bewertungsprogramm der Lernwerkstatt und speichert dort unter **Noten exportieren** eine Datei: entweder eine
+SoMi-Note für einen Zeitraum oder feiner je Reihe, Abschnitt oder Aufgabe. Zusatzaufgaben stehen auf Wunsch in
+eigenen, mit ★ markierten Spalten.
+
+In der Schnellerfassung liest **Lernwerkstatt …** (unten rechts) die Datei ein. Beim ersten Mal ordnest du die Codes der
+Lernwerkstatt den Schüler:innen zu – das Programm schlägt nach den Namen aus der Zuordnungsdatei vor (gelb: bitte
+prüfen, rot: nicht gefunden) und merkt sich die Zuordnung. Jeder Eintrag wird eine Notenspalte; die Prozente rechnet
+der Standard-Notenschlüssel um, Prozent und Punkte stehen in der Notiz.
+
+Liest du später eine neuere Datei ein, werden **dieselben Spalten aktualisiert**, es entstehen keine doppelten
+Spalten. Hast du eine Note in einer solchen Spalte von Hand geändert, bleibt sie stehen; das Programm meldet sie.
+Gewicht und Art der Spalte darfst du ändern. Löschst du eine Spalte, wird sie beim nächsten Einlesen neu angelegt.
+Das Programm selbst verbindet sich weiterhin mit nichts – die Datei bringst du selbst mit.
+
 <!-- seitenumbruch -->
 
 ## 12 Sitzplan

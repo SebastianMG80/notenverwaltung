@@ -65,6 +65,23 @@ gebaut, `../Werkzeugkiste/FORTSCHRITT.md`):
 - [x] Hilfe, Handbuch (Kapitel 6, 11, 20; drei neue Bilder, 50 Seiten), Versionsdatei `tests/daten/version_1_6_0`,
   Tests `test_raster.py`, `test_ui_raster.py` (387 Tests grün), Linux-Paket gebaut (Selbsttest bestanden) und nach
   `Ergebnisse/Programme/Notenverwaltung/Notenverwaltung-linux.zip` (1.5.0 → `_alt/`). Lokal committet, kein Tag.
+- [x] 35 (17.12.2026, **Version 1.7.0**) Noten aus der Lernwerkstatt einlesen (Format `lernwerkstatt-noten-1`
+  aus dem Bewertungsprogramm in `Code/wp-informatik/bewertung/`): Knopf „Lernwerkstatt …“ unten rechts in der
+  Schnellerfassung, `modell/lernwerkstatt.py`, `ui/lernwerkstatt_dialog.py`, **Migration 15** (`lw_spalte`,
+  `lw_person`, `lw_wert`), Versionsdatei `tests/daten/version_1_7_0`, Hilfe + Handbuch (Abschnitt in Kapitel 11,
+  Bild 20 neu), `tests/test_lernwerkstatt.py` (395 Tests grün). Lokal committet, kein Tag, Linux-Paket noch nicht gebaut.
+
+Entscheidungen Lernwerkstatt (1.7.0):
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Ziel | je Eintrag eine Notenspalte der Schnellerfassung | Sebastian wollte die SoMi-Note für einen Zeitraum oder feiner; Spalten zählen gewichtet im Ø → Vorschlag für die mündliche Note, die Note setzt weiter die Lehrkraft |
+| Umrechnung | Prozent → Standard-Notenschlüssel des Notensystems (Sek II Punkte) | wie Klassenarbeiten und Raster; Prozent und Punkte in der Notiz |
+| Gedächtnis | fester Schlüssel je Eintrag (`lw_spalte`), Code → Person (`lw_person`) | „merkt sich, was bereits importiert wurde, korrigiert und ergänzt“ (Sebastian) |
+| Von Hand geändert | bleibt stehen, wird gemeldet (`lw_wert` = zuletzt eingelesene Note) | Lehrkraft hat das letzte Wort |
+| Spalte | Datum und Text folgen der Datei; Gewicht und Art bleiben, wie die Lehrkraft sie einstellt | Gewicht ist pädagogische Entscheidung |
+| Namen | Vorschläge nach dem Namen aus der Zuordnungsdatei, auch abgekürzt („Lena M.“, „Lena Mü.“), nur bei eindeutigem Treffer | Zugangskarten nutzen „Vorname + Anfangsbuchstabe“ aus der Werkzeugkiste-Liste |
+| Netz | Notenverwaltung bleibt offline; die Datei bringt die Lehrkraft vom Bewertungsprogramm mit | Grundregel des Programms |
+| Knopf | unten rechts neben dem Hilfetext, nicht in der oberen Zeile | obere Zeile wurde bei 1120 px abgeschnitten |
 
 Entscheidungen Runde 5:
 | Thema | Entscheidung | Begründung |
@@ -87,6 +104,8 @@ Die Korrekturen sind committet und gepusht (`2fa74f3`), CI unter Linux und Windo
 Abschnitt 6 des Berichts (u. a. Hauptschlüssel beim Passwortwechsel erneuern, Notenschlüssel unter 10 Punkten).
 
 ## Nächster Schritt
+17.12.2026: **Version 1.7.0** (Noten aus der Lernwerkstatt) lokal committet. Freigabe wie bei 1.6.0 durch Sebastian
+(`git push origin main`, Tag `v1.7.0`); 1.6.0 ist noch nicht gepusht – ein gemeinsames Release mit beiden Neuerungen genügt.
 15.12.2026: **Version 1.6.0** (Bewertungsraster, Liste für die Werkzeugkiste) lokal committet, Linux-Paket in den
 Ergebnissen. Für die Freigabe (Sebastian): `git push origin main`, dann Tag `v1.6.0` setzen und pushen → Cloud-Build
 Linux + Windows und Release. Danach Rückmeldung aus dem Unterricht abwarten.

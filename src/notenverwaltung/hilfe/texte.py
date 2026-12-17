@@ -262,6 +262,19 @@ zählt wie jede andere mit dem Gewicht der Spalte im Durchschnitt.</li>
 Punkten, Note und Kommentar – zwei Zettel je Seite, wenn sie passen.</li>
 <li>Die Spalte behält eine Kopie des Rasters: Spätere Änderungen an der Vorlage verändern keine Bewertungen.</li>
 </ul>
+<h3>Noten aus der Lernwerkstatt</h3>
+<p>Das Bewertungsprogramm der Lernwerkstatt speichert unter „Noten exportieren“ eine Datei – eine SoMi-Note für einen
+Zeitraum oder feiner je Reihe, Abschnitt oder Aufgabe. <b>„Lernwerkstatt …“</b> (unten rechts) liest sie ein:</p>
+<ul>
+<li>Jeder Eintrag wird eine Notenspalte (Text wie „LW ki“, Datum, Gewicht aus der Datei). Die Prozente rechnet der
+Standard-Notenschlüssel um (Sek II: Punkte); in der Notiz stehen Prozent und Punkte.</li>
+<li>Codes der Lernwerkstatt ordnest du einmal den Schüler:innen zu (Vorschläge nach dem Namen aus der
+Zuordnungsdatei: gelb = bitte prüfen, rot = nicht gefunden). Die Zuordnung wird gemerkt.</li>
+<li>Liest du später eine neuere Datei ein, werden <b>dieselben Spalten aktualisiert</b> – nichts kommt doppelt.
+Noten, die du in einer solchen Spalte von Hand geändert hast, bleiben stehen und werden gemeldet.</li>
+<li>Gewicht und Art einer eingelesenen Spalte kannst du ändern; löschst du sie, wird sie beim nächsten Einlesen neu
+angelegt.</li>
+</ul>
 """),
     Thema("sitzplan", "Sitzplan", """
 <h2>Sitzplan</h2>
@@ -571,6 +584,7 @@ JE_KLASSE: dict[str, str] = {
     "DruckDialog": "drucken",
     "MuendlichTab": "muendlich", "ZeitraeumeDialog": "muendlich", "StundenTab": "schnellerfassung", "SpaltenDialog": "schnellerfassung",
     "RasterBewertenDialog": "schnellerfassung", "VorlagenDialog": "schnellerfassung", "UebertragenDialog": "schnellerfassung",
+    "LernwerkstattDialog": "schnellerfassung",
     "SitzplanTab": "sitzplan",
     "NotenTab": "noten", "GewichtungDialog": "noten",
     "ImportAssistent": "import", "JahreswechselAssistent": "jahreswechsel", "KiDialog": "ki",
