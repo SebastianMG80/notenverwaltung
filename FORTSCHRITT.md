@@ -112,6 +112,7 @@ Die Korrekturen sind committet und gepusht (`2fa74f3`), CI unter Linux und Windo
 Abschnitt 6 des Berichts (u. a. Hauptschlüssel beim Passwortwechsel erneuern, Notenschlüssel unter 10 Punkten).
 
 ## Nächster Schritt
+19.12.2026: **Version 1.8.0** (Zusatzaufgaben) lokal committet; Linux-Paket gebaut (Selbsttest bestanden) und nach `Ergebnisse/Programme/Notenverwaltung/` gelegt (1.6.0 → `_alt/`). Freigabe durch Sebastian: `git push origin main`, Tag `v1.8.0` setzen und pushen → ein Release mit den Neuerungen aus 1.6.0–1.8.0.
 17.12.2026: **Version 1.7.1** – Projektnote aus dem Bewertungsbogen der Lernwerkstatt (Feld „note“ in `lernwerkstatt-noten-1`, nur Sek I; Dateiformat der Notenverwaltung unverändert, keine Migration). Davor **Version 1.7.0** (Noten aus der Lernwerkstatt) lokal committet. Freigabe wie bei 1.6.0 durch Sebastian
 (`git push origin main`, Tag `v1.7.0`); 1.6.0 ist noch nicht gepusht – ein gemeinsames Release mit beiden Neuerungen genügt.
 15.12.2026: **Version 1.6.0** (Bewertungsraster, Liste für die Werkzeugkiste) lokal committet, Linux-Paket in den
