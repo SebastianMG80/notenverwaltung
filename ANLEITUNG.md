@@ -1,4 +1,4 @@
-# Notenverwaltung – Kurzanleitung (Stand 1.8.0)
+# Notenverwaltung – Kurzanleitung (Stand 1.9.0)
 
 Ausführlich mit Bildern: das **Handbuch** (`handbuch/Handbuch.pdf`, liegt jedem Release bei).
 
@@ -52,6 +52,8 @@ Häufige Fragen. Die Hilfe ist im Programm enthalten und funktioniert ohne Inter
      Folgeseite; für beidseitigen Druck „jeder Bogen beginnt auf einem neuen Blatt“ wählen.
      „Neue Arbeit ▾ → Mit KI-Vorlage …“: Prompt kopieren, Antwort der KI einfügen → Aufgaben, Punkte, Erwartungshorizont, Musterlösung.
      **Zusatzaufgabe:** „+ Zusatzaufgabe“ (Aufgabe „Z“) – Punkte zählen zur Summe, nicht zur Höchstpunktzahl.
+     **Ergebnisspiegel:** im Druckdialog der Arbeit – Formular der Schule, Kopfbild und „Name auf Formularen“ unter
+     Datei → Angaben für Ausdrucke.
      „Neue Arbeit ▾ → Digitale Arbeit importieren …“: Datei aus Kursarbeit-digital → Arbeit mit Punkten je Person; im Reiter
      „Personen zuordnen“ ähnliche Namen prüfen (gelb) und nicht gefundene von Hand wählen (rot).
      **Aufgabe für Aufgabe korrigieren:** „Enter: nach unten“ – nach der letzten Person geht es mit der

@@ -384,6 +384,10 @@ eigenen Zeilen. Ist der Text lang (z. B. aus der <a href="#ki">KI-Hilfe</a>), wi
 Unterschriften stehen dann zusammen am Ende. Für beidseitigen Druck gibt es die Option „jeder Bogen beginnt auf
 einem neuen Blatt“. Kürzer wird der Bogen, wenn du den Erwartungshorizont abwählst.</li>
 <li><b>Klassen</b> (Kurse aus mehreren Klassen): alle zusammen, je Klasse eigene Seiten oder nur eine Klasse.</li>
+<li><b>Ergebnisspiegel:</b> das Formular „Ergebnisse der schriftlichen Arbeiten/Klausuren“ der Schule für diese
+Arbeit – Fach, Klassen, Kurs, laufende Nummer, Anzahl, fehlende Schüler:innen und Notenspiegel trägt das Programm
+ein. Kopfbild (Logo, Schulname) und „Name auf Formularen“ unter Datei → Angaben für Ausdrucke; das Bild liegt
+verschlüsselt in der Datenbank.</li>
 </ul>
 <h3>Alle Arbeiten</h3>
 <p><b>„Drucken / PDF ▾ → Übersicht aller Arbeiten …“</b> im Reiter Klassenarbeiten: Übersicht im Hochformat, eine Spalte je Arbeit mit den Noten.
@@ -585,7 +589,7 @@ JE_KLASSE: dict[str, str] = {
     "SchnellsucheDialog": "uebersichten",
     "RueckmeldungDialog": "rueckmeldungen", "TextbausteineDialog": "rueckmeldungen",
     "EinstellungenDialog": "einstellungen", "SchluesselDialog": "schluessel",
-    "DruckDialog": "drucken",
+    "DruckDialog": "drucken", "AngabenDialog": "drucken",
     "MuendlichTab": "muendlich", "ZeitraeumeDialog": "muendlich", "StundenTab": "schnellerfassung", "SpaltenDialog": "schnellerfassung",
     "RasterBewertenDialog": "schnellerfassung", "VorlagenDialog": "schnellerfassung", "UebertragenDialog": "schnellerfassung",
     "LernwerkstattDialog": "schnellerfassung",

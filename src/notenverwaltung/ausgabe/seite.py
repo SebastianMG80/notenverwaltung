@@ -49,7 +49,8 @@ class Seite:
         mono = (familie or "").lower() == "monospace"
         f = QFont()
         erste = familie or self.schriftfamilie
-        f.setFamilies(SCHRIFTEN_MONO if mono else ([erste] if erste else []) + SCHRIFTEN_SANS)
+        ersatz = ["Carlito"] if erste == "Calibri" and not mono else []   # Carlito: Calibri-Maße unter Linux
+        f.setFamilies(SCHRIFTEN_MONO if mono else ([erste] if erste else []) + ersatz + SCHRIFTEN_SANS)
         # Stil-Hinweis: Windows/Linux wählen eine passende Schrift, auch wenn keine der Familien vorhanden ist
         f.setStyleHint(QFont.StyleHint.TypeWriter if mono else QFont.StyleHint.SansSerif)
         f.setPointSizeF(pt)
@@ -57,6 +58,8 @@ class Seite:
         f.setItalic(kursiv)
         # ohne Hinting skalieren die Maße linear: Vorschau (80 dpi), PDF (600 dpi) und Drucker brechen gleich um
         f.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
+        if ersatz:            # Calibri/Carlito: ohne Ligaturen („ft“, „ti“), sonst fehlen sie im Text des PDFs
+            f.setFeature(QFont.Tag("liga"), 0)
         self.p.setFont(f)
         return f
 

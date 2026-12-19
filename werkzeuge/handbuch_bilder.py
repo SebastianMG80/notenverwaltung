@@ -381,6 +381,8 @@ def main(filter_: str = "") -> int:
     foto("15_druck_etiketten", dd, [(dd.box_abschnitte, "1")], filter_=F)
     dd.art_bogen.setChecked(True)
     foto("16_druck_rueckmeldebogen", dd, [(dd.box_bogen, "1")], filter_=F)
+    dd.art_spiegel.setChecked(True)
+    foto("46_ergebnisspiegel", dd, [(dd.art_spiegel, "1")], filter_=F)
     dd.close()
     from notenverwaltung.ui.rueckmeldung_dialog import RueckmeldungDialog
 

@@ -77,13 +77,17 @@ class DruckDialog(QDialog):
         self.art_bogen = QRadioButton("Rückmeldebögen (ein Bogen pro Person)")
         self.art_analyse = QRadioButton("Aufgabenanalyse (Lösungsquote je Aufgabe)")
         self.art_analyse.setVisible(aufgabenanalyse_an())
+        self.art_spiegel = QRadioButton("Ergebnisspiegel (Formular der Schule)")
+        self.art_spiegel.setToolTip("„Ergebnisse der schriftlichen Arbeiten/Klausuren“ – Kopfbild und Name auf "
+                                    "Formularen unter Datei → Angaben für Ausdrucke")
         gruppe = QButtonGroup(self)
-        for k in (self.art_liste, self.art_abschnitte, self.art_bogen, self.art_analyse):
+        for k in (self.art_liste, self.art_abschnitte, self.art_bogen, self.art_analyse, self.art_spiegel):
             gruppe.addButton(k)
         gemerkt = einstellungen().value("druck/art", "liste")
         if gemerkt == "analyse" and not aufgabenanalyse_an():
             gemerkt = "liste"
-        {"abschnitte": self.art_abschnitte, "bogen": self.art_bogen, "analyse": self.art_analyse}.get(
+        {"abschnitte": self.art_abschnitte, "bogen": self.art_bogen, "analyse": self.art_analyse,
+         "spiegel": self.art_spiegel}.get(
             gemerkt, self.art_liste).setChecked(True)
 
         # ---- Optionen Rückmeldebogen
@@ -188,6 +192,7 @@ class DruckDialog(QDialog):
         self.art_liste.toggled.connect(self._aktualisieren)
         self.art_bogen.toggled.connect(self._aktualisieren)
         self.art_analyse.toggled.connect(self._aktualisieren)
+        self.art_spiegel.toggled.connect(self._aktualisieren)
 
         # ---- Schrift
         self.schrift = QFontComboBox()
@@ -236,6 +241,7 @@ class DruckDialog(QDialog):
         links.addWidget(self.art_abschnitte)
         links.addWidget(self.art_bogen)
         links.addWidget(self.art_analyse)
+        links.addWidget(self.art_spiegel)
         if self.klassenwahl.noetig:
             kz = QHBoxLayout()
             kz.addWidget(QLabel("Klassen:"))
@@ -279,6 +285,10 @@ class DruckDialog(QDialog):
         if self.art_analyse.isChecked():
             stark, schwach = schwellen()
             return Aufgabenanalyse(self.ar, self.arbeit, stark, schwach)
+        if self.art_spiegel.isChecked():
+            from notenverwaltung.ausgabe.ergebnisspiegel import Ergebnisspiegel
+
+            return Ergebnisspiegel(self.ar, self.arbeit)
         wahl = self.klassenwahl.wert()
         if self.art_liste.isChecked():
             o = ListenOptionen(**{k: c.isChecked() for k, c in self.opt.items()})
@@ -320,7 +330,9 @@ class DruckDialog(QDialog):
         self.box_liste.setVisible(liste)
         self.box_abschnitte.setVisible(self.art_abschnitte.isChecked())
         self.box_bogen.setVisible(self.art_bogen.isChecked())
-        self.klassenwahl.setEnabled(not self.art_analyse.isChecked())
+        self.klassenwahl.setEnabled(not (self.art_analyse.isChecked() or self.art_spiegel.isChecked()))
+        for w in (self.schrift, self.schrift_standard):       # das Formular hat immer die Schrift der Vorlage
+            w.setEnabled(not self.art_spiegel.isChecked())
         frei = self.format.currentData() == "frei"
         self.frei_b.setEnabled(frei)
         self.frei_h.setEnabled(frei)
@@ -353,7 +365,8 @@ class DruckDialog(QDialog):
     def _merken(self) -> None:
         s = einstellungen()
         s.setValue("druck/art", "liste" if self.art_liste.isChecked() else "bogen" if self.art_bogen.isChecked()
-                   else "analyse" if self.art_analyse.isChecked() else "abschnitte")
+                   else "analyse" if self.art_analyse.isChecked() else "spiegel" if self.art_spiegel.isChecked()
+                   else "abschnitte")
         s.setValue("druck/bogen/erwartung", self.bogen_erwartung.isChecked())
         s.setValue("druck/bogen/unterschrift", self.bogen_unterschrift.isChecked())
         s.setValue("druck/bogen/beidseitig", self.bogen_beidseitig.isChecked())
@@ -386,10 +399,11 @@ class DruckDialog(QDialog):
         g = self.ar.sd.lerngruppe(self.arbeit.lerngruppe_id)
         art = ("Punkteliste" if self.art_liste.isChecked() else
                "Rückmeldebögen" if self.art_bogen.isChecked() else
-               "Aufgabenanalyse" if self.art_analyse.isChecked() else "Notenabschnitte")
+               "Aufgabenanalyse" if self.art_analyse.isChecked() else
+               "Ergebnisspiegel" if self.art_spiegel.isChecked() else "Notenabschnitte")
         from notenverwaltung.ausgabe.klassen import JE_KLASSE
 
-        wahl = None if self.art_analyse.isChecked() else self.klassenwahl.wert()
+        wahl = None if (self.art_analyse.isChecked() or self.art_spiegel.isChecked()) else self.klassenwahl.wert()
         zusatz = "" if wahl is None else " je Klasse" if wahl == JE_KLASSE else f" {wahl}"
         roh = f"{art} {g.bezeichnung}{zusatz} {self.arbeit.titel}"
         return "".join(z if z not in '\\/:*?"<>|' else "_" for z in roh) + ".pdf"

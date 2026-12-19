@@ -268,6 +268,20 @@ def erzeuge(ziel: Path) -> None:
             if i % 2 == 0:
                 ar.setze_punkte(x4[2].id, m.schueler.id, 4 - i)
 
+    # --- ab 1.9: Angaben für den Ergebnisspiegel (Name auf Formularen, Kopfbild als PNG in Base64)
+    try:
+        from notenverwaltung.ausgabe.ergebnisspiegel import Ergebnisspiegel  # noqa: F401
+        from notenverwaltung.ui.angaben_dialog import bild_als_text
+    except ImportError:
+        bild_als_text = None
+    if bild_als_text is not None:
+        from PySide6.QtGui import QColor, QImage
+
+        kopf = QImage(120, 20, QImage.Format.Format_RGB32)
+        kopf.fill(QColor("#404040"))
+        db.setze_meta("druck_formularname", "Beispiel")
+        db.setze_meta("druck_kopfbild", bild_als_text(kopf))
+
     db.setze_meta("versionsdatei", __version__)
     db.schliessen()
     ziel.with_suffix(".json").write_text(json.dumps(inhalt(pfad), ensure_ascii=False, indent=1, sort_keys=True),

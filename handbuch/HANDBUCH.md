@@ -1,6 +1,6 @@
 # Notenverwaltung – Handbuch
 
-**Für Version 1.8** · Stand Dezember 2026
+**Für Version 1.9** · Stand Dezember 2026
 
 Die Notenverwaltung führt deine Noten für ein ganzes Schuljahr: Klassenarbeiten und Klausuren mit Punkten,
 mündliche Noten, Quartals- und Halbjahresnoten mit Vorschlägen, Rückmeldungen, Sitzpläne und Ausdrucke. Alles
@@ -399,6 +399,32 @@ Durchschnitt, die **Anzahl der Arbeiten schlechter als 4-** und ihr **Anteil** (
 Die **Kopfzeile** aller Ausdrucke (Schule, Lehrkraft) stellst du unter Datei → Angaben für Ausdrucke ein, die
 **Schrift** der Ausdrucke im Druckdialog.
 
+### Ergebnisspiegel (Formular der Schule)
+
+**Ergebnisspiegel** ① druckt für die gewählte Arbeit das Formular „Ergebnisse der schriftlichen Arbeiten/Klausuren“
+wie die Vorlage der Schule – schwarz-weiß, eine Arbeit je Blatt. Ausgefüllt wird alles, was das Programm weiß:
+
+![Ergebnisspiegel ① im Druckdialog](bilder/46_ergebnisspiegel.png)
+
+| Feld | Inhalt |
+|---|---|
+| Fach | Fach der Lerngruppe; Informatik als „WP Informatik“ |
+| Fachlehrer/-in | „Name auf Formularen“ aus Datei → Angaben für Ausdrucke (sonst „Lehrkraft“) |
+| Jahrgang/Klasse | alle Klassen, aus denen jemand mitschreibt, z. B. „9.1 / 9.2 / 9.3“ |
+| Kurs/Kursnummer | Mathematik ab Jahrgang 7: E oder G (Kursniveau der Lerngruppe); Informatik: „WP Inf“; Mathematik 5/6: leer |
+| Unterrichtseinheit | Thema der Arbeit |
+| Laufende Nummer | Nummer unter den Arbeiten der Lerngruppe, die zur Note zählen, über das ganze Schuljahr |
+| Termin der Arbeit | Datum der Arbeit |
+| Mitgeschrieben haben | Anzahl der Noten |
+| INFO/Fehlende | alle ohne Punkte und ohne Note, die nicht ausgetreten sind |
+| Differenzierung | bleibt leer |
+| Notenspiegel | Anzahl je Note 1–6, Durchschnitt, Defizite in % (Jahrgang 5–11: 5+ und schlechter, 12–13: 4- und schlechter) |
+
+Den **Kopf** mit Logo, Schulname und Wappen lädst du einmal als Bild unter Datei → Angaben für Ausdrucke
+(„Kopfbild für Formulare“). Das Bild liegt verschlüsselt in deiner Datenbank und wird in Graustufen gedruckt; ohne
+Bild steht dort der Name der Schule. Dort trägst du auch den **Name auf Formularen** ein. Das Formular benutzt immer
+die Schrift der Vorlage (Calibri, unter Linux das maßgleiche Carlito).
+
 <!-- seitenumbruch -->
 
 ## 10 Mündliche Noten
@@ -736,7 +762,8 @@ Unter **Bearbeiten → Einstellungen** (gilt für diesen Rechner, enthält keine
 - **Sicherheit:** automatisch sperren (0 = nie), zweiter Sicherungsort und wie viele Kopien dort bleiben.
 
 **Darstellung:** Ansicht → Design hell oder dunkel; Ansicht → Schrift …, größer (Strg+Plus), kleiner (Strg+Minus),
-Standardschrift. **Kopfzeile der Ausdrucke:** Datei → Angaben für Ausdrucke (Schule, Lehrkraft).
+Standardschrift. **Kopfzeile der Ausdrucke:** Datei → Angaben für Ausdrucke (Schule, Lehrkraft, Name auf
+Formularen, Kopfbild für den Ergebnisspiegel).
 
 <!-- seitenumbruch -->
 

@@ -950,25 +950,10 @@ class Hauptfenster(QMainWindow):
     def angaben_fuer_ausdrucke(self) -> None:
         if self.db is None:
             return
-        from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLineEdit
+        from notenverwaltung.ui.angaben_dialog import AngabenDialog
 
-        d = QDialog(self)
-        d.setWindowTitle("Angaben für Ausdrucke")
-        schule = QLineEdit(self.db.meta("druck_schule", ""))
-        schule.setPlaceholderText("z. B. Gesamtschule Musterstadt")
-        lehrkraft = QLineEdit(self.db.meta("druck_lehrkraft", ""))
-        lehrkraft.setPlaceholderText("z. B. Herr Muster (MU)")
-        form = QFormLayout(d)
-        form.addRow("Schule:", schule)
-        form.addRow("Lehrkraft:", lehrkraft)
-        form.addRow(QLabel("Erscheint oben auf Punktelisten und Rückmeldebögen.", objectName="leise"))
-        box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        box.accepted.connect(d.accept)
-        box.rejected.connect(d.reject)
-        form.addRow(box)
-        if d.exec():
-            self.db.setze_meta("druck_schule", schule.text().strip())
-            self.db.setze_meta("druck_lehrkraft", lehrkraft.text().strip())
+        self._angabendialog = AngabenDialog(self.db, self)   # für Tests erreichbar
+        self._angabendialog.exec()
 
     # ---- Ansicht / Hilfe ----------------------------------------------------------------------
     def schrift_waehlen(self) -> None:
