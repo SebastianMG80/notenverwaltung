@@ -12,7 +12,7 @@ import re
 import sqlite3
 from dataclasses import dataclass
 
-from notenverwaltung.modell.arbeiten import Arbeit, Aufgabe, Ergebnis
+from notenverwaltung.modell.arbeiten import Arbeit, Aufgabe, Ergebnis, hoechstpunkte_von
 from notenverwaltung.modell.noten import zahl_text
 
 PLATZHALTER = ("Vorname", "Nachname", "Note", "Punkte", "Höchstpunkte", "Prozent", "Arbeit", "Fach", "Stärken",
@@ -108,6 +108,8 @@ def staerken_und_uebungsbedarf(e: Ergebnis, aufgaben: list[Aufgabe], stark: floa
         if p is None or not a.max_punkte:
             continue
         quote = p / a.max_punkte * 100
+        if a.zusatz and quote < stark:       # freiwillig: zählt nur als Stärke, nie als Übungsbedarf
+            continue
         ziel = gut if quote >= stark else ueben if quote < schwach else None
         if ziel is not None and _name(a) not in ziel:
             ziel.append(_name(a))
@@ -117,7 +119,7 @@ def staerken_und_uebungsbedarf(e: Ergebnis, aufgaben: list[Aufgabe], stark: floa
 
 def platzhalter_werte(e: Ergebnis, arbeit: Arbeit, fach: str, aufgaben: list[Aufgabe], stark: float = STARK,
                       schwach: float = SCHWACH) -> dict[str, str]:
-    hoechst = sum(a.max_punkte for a in aufgaben)
+    hoechst = hoechstpunkte_von(aufgaben)
     gut, ueben = staerken_und_uebungsbedarf(e, aufgaben, stark, schwach)
     s = e.mitglied.schueler
     return {

@@ -256,6 +256,18 @@ def erzeuge(ziel: Path) -> None:
                             {"code": "ABC-234", "name": "y", "punkte": 9, "max": 20, "prozent": 45}]}]}))
         Lernwerkstatt(v).einlesen(ek.id, lw_datei, {"K7M4PQ": ek_mitglieder[0].schueler.id, "ABC234": ek_mitglieder[1].schueler.id})
 
+    # --- ab 1.8: Zusatzaufgabe (Punkte zur Summe, nicht zur Höchstpunktzahl; über 100 % → 1+)
+    if hasattr(ar.aufgaben(a2.id)[0], "zusatz"):
+        a4 = ar.lege_arbeit_an(d9.id, "3. Klassenarbeit", date(2027, 3, 10))
+        ar.setze_aufgaben(a4.id, [(None, "1", 10, "Gedicht deuten", ""), (None, "2", 10, "Stilmittel", ""),
+                                  (None, "Z", 4, "Eigenes Gedicht", "Reimschema und Bild (je 2 P.)", True)])
+        x4 = ar.aufgaben(a4.id)
+        for i, m in enumerate(sd.mitglieder(d9.id)[:5]):
+            ar.setze_punkte(x4[0].id, m.schueler.id, 10 - i)
+            ar.setze_punkte(x4[1].id, m.schueler.id, 9 - i)
+            if i % 2 == 0:
+                ar.setze_punkte(x4[2].id, m.schueler.id, 4 - i)
+
     db.setze_meta("versionsdatei", __version__)
     db.schliessen()
     ziel.with_suffix(".json").write_text(json.dumps(inhalt(pfad), ensure_ascii=False, indent=1, sort_keys=True),

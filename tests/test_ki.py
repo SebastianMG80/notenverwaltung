@@ -21,8 +21,9 @@ def test_prompt_ohne_schuelerdaten():
 def test_antwort_mit_text_und_zaun():
     text = "Gern! Hier ist das Ergebnis:\n```json\n" + json.dumps(BEISPIEL, ensure_ascii=False) + "\n```\nViel Erfolg!"
     k = lies_antwort(text)
-    assert k.titel == "2. Klassenarbeit" and [a.bezeichnung for a in k.aufgaben] == ["1", "2a", "b"]
-    assert k.hoechstpunkte == 10 and k.aufgaben[0].thema == "Steigung aus zwei Punkten"
+    assert k.titel == "2. Klassenarbeit" and [a.bezeichnung for a in k.aufgaben] == ["1", "2a", "b", "Z"]
+    assert k.hoechstpunkte == 10 and k.zusatzpunkte == 2 and k.aufgaben[0].thema == "Steigung aus zwei Punkten"
+    assert [a.zusatz for a in k.aufgaben] == [False, False, False, True]
     assert k.musterloesung.startswith("Aufgabe 1")
 
 
@@ -71,12 +72,14 @@ def test_dialog_neue_arbeit(umgebung):
     assert "Mathematik" in d.prompt.toPlainText()
     assert not d.k_neu.isEnabled()
     d.antwort.setPlainText(json.dumps(BEISPIEL))
-    assert d.k_neu.isEnabled() and d.vorschau.rowCount() == 3
+    assert d.k_neu.isEnabled() and d.vorschau.rowCount() == 4
+    assert d.vorschau.item(3, 1).text() == "+2" and "dazu 2 Zusatzpunkte" in d.meldung.text()
     d.datum.setze(date(2026, 11, 20))
     d._neu()
     a = d.ergebnis
     assert a.titel == "2. Klassenarbeit" and a.thema == "Lineare Funktionen" and a.musterloesung.startswith("Aufgabe 1")
     assert [x.erwartung[:5] for x in ar.aufgaben(a.id)][0] == "m = ("
+    assert [x.zusatz for x in ar.aufgaben(a.id)] == [False, False, False, True] and ar.hoechstpunkte(a.id) == 10
 
 
 def test_dialog_in_vorhandene_arbeit(umgebung, monkeypatch):
@@ -89,7 +92,7 @@ def test_dialog_in_vorhandene_arbeit(umgebung, monkeypatch):
     d.antwort.setPlainText(json.dumps(BEISPIEL))
     monkeypatch.setattr(ki_dialog, "frage", lambda *x, **k: True)
     d._uebernehmen()
-    assert [x.bezeichnung for x in ar.aufgaben(a.id)] == ["1", "2a", "b"]
+    assert [x.bezeichnung for x in ar.aufgaben(a.id)] == ["1", "2a", "b", "Z"]
     assert ar.ergebnisse(a.id)[0].summe == 3          # Punkte der ersten Aufgabe bleiben erhalten
     assert ar.arbeit(a.id).musterloesung
 

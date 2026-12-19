@@ -170,6 +170,9 @@ danach wird keine Note erwartet.</li>
 <h2>Klassenarbeiten und Klausuren</h2>
 <p><b>Neue Arbeit</b> (über den Pfeil ▾ auch mit KI-Vorlage oder als digitale Arbeit importieren): Titel, Datum, Aufgaben mit Höchstpunkten (auch Teilaufgaben wie 3a, b, c), Thema und
 Erwartungshorizont je Aufgabe, Musterlösung. Das Datum bestimmt Halbjahr, Quartal und wer teilnimmt.
+<b>Zusatzaufgabe</b> („+ Zusatzaufgabe“ oder Häkchen „Zusatz“): Ihre Punkte zählen zur Summe, aber nicht zur
+Höchstpunktzahl – über 100 % gibt es die beste Note (Standardschlüssel: 1+ ab 105 %). Im Raster steht „(+4)“; auf
+Rückmeldebogen und Notenabschnitt erscheint sie nur bei denen, die darin Punkte haben.
 Unter „Bearbeiten“ (Aufgaben und Einstellungen) änderst du das später, auch ob die Arbeit zur Note zählt und mit welchem
 Gewicht.</p>
 <h3>Punkte eintragen</h3>

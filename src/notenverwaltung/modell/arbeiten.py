@@ -29,6 +29,17 @@ class Aufgabe:
     max_punkte: float
     thema: str = ""
     erwartung: str = ""
+    zusatz: bool = False        # Zusatzaufgabe: Punkte zählen zur Summe, nicht zur Höchstpunktzahl
+
+    @property
+    def kopf(self) -> str:
+        """Höchstpunkte für Spaltenköpfe: „4“, bei Zusatzaufgaben „+4“."""
+        return ("+" if self.zusatz else "") + zahl_text(self.max_punkte)
+
+
+def hoechstpunkte_von(aufgaben) -> float:
+    """Höchstpunktzahl einer Arbeit: Summe aller Aufgaben ohne Zusatzaufgaben."""
+    return sum(a.max_punkte for a in aufgaben if not a.zusatz)
 
 
 @dataclass(frozen=True)
@@ -201,21 +212,25 @@ class Arbeiten:
 
     # ---- Aufgaben ------------------------------------------------------------------------------
     def aufgaben(self, arbeit_id: int) -> list[Aufgabe]:
-        return [Aufgabe(*z) for z in self.v.execute(
-            "SELECT id, arbeit_id, position, bezeichnung, max_punkte, thema, erwartung FROM aufgabe "
+        return [Aufgabe(*z[:7], bool(z[7])) for z in self.v.execute(
+            "SELECT id, arbeit_id, position, bezeichnung, max_punkte, thema, erwartung, zusatz FROM aufgabe "
             "WHERE arbeit_id = ? ORDER BY position", (arbeit_id,))]
 
     def hoechstpunkte(self, arbeit_id: int) -> float:
-        return self.v.execute("SELECT COALESCE(SUM(max_punkte), 0) FROM aufgabe WHERE arbeit_id = ?",
+        """Ohne Zusatzaufgaben."""
+        return self.v.execute("SELECT COALESCE(SUM(max_punkte), 0) FROM aufgabe WHERE arbeit_id = ? AND zusatz = 0",
                               (arbeit_id,)).fetchone()[0]
 
-    def setze_aufgaben(self, arbeit_id: int,
-                       liste: list[tuple[int | None, str, float, str, str]]) -> list[Aufgabe]:
-        """Gleicht die Aufgaben ab: (id oder None, Bezeichnung, Höchstpunkte, Thema, Erwartung) in Reihenfolge.
+    def setze_aufgaben(self, arbeit_id: int, liste: list[tuple]) -> list[Aufgabe]:
+        """Gleicht die Aufgaben ab: (id oder None, Bezeichnung, Höchstpunkte, Thema, Erwartung[, Zusatzaufgabe])
+        in Reihenfolge. Ohne sechsten Wert ist es eine normale Aufgabe.
 
         Nicht mehr enthaltene Aufgaben werden samt ihren Punkten gelöscht.
         """
-        for _, bez, maximum, _, _ in liste:
+        liste = [tuple(x) + (False,) * (6 - len(x)) for x in liste]
+        if liste and all(x[5] for x in liste):
+            raise ArbeitFehler("Mindestens eine Aufgabe muss zur Höchstpunktzahl zählen (keine Zusatzaufgabe sein).")
+        for _, bez, maximum, _, _, _ in liste:
             if not str(bez).strip():
                 raise ArbeitFehler("Jede Aufgabe braucht eine Bezeichnung.")
             if maximum is None or maximum < 0:
@@ -225,7 +240,7 @@ class Arbeiten:
         with self.v:
             for alt_id in set(vorhanden) - behalten:
                 self.v.execute("DELETE FROM aufgabe WHERE id = ?", (alt_id,))
-            for pos, (aid, bez, maximum, thema, erwartung) in enumerate(liste, 1):
+            for pos, (aid, bez, maximum, thema, erwartung, zusatz) in enumerate(liste, 1):
                 if aid is not None and aid in vorhanden:
                     zu_viel = self.v.execute("SELECT COUNT(*) FROM punkte WHERE aufgabe_id = ? AND punkte > ?",
                                              (aid, maximum)).fetchone()[0]
@@ -233,11 +248,12 @@ class Arbeiten:
                         raise ArbeitFehler(f"Aufgabe {bez}: {zu_viel} Eintrag/Einträge liegen über der neuen "
                                            f"Höchstpunktzahl {zahl_text(maximum)}.")
                     self.v.execute("UPDATE aufgabe SET position = ?, bezeichnung = ?, max_punkte = ?, thema = ?, "
-                                   "erwartung = ? WHERE id = ?", (pos, str(bez).strip(), maximum, thema, erwartung, aid))
+                                   "erwartung = ?, zusatz = ? WHERE id = ?",
+                                   (pos, str(bez).strip(), maximum, thema, erwartung, int(bool(zusatz)), aid))
                 else:
-                    self.v.execute("INSERT INTO aufgabe (arbeit_id, position, bezeichnung, max_punkte, thema, erwartung) "
-                                   "VALUES (?, ?, ?, ?, ?, ?)", (arbeit_id, pos, str(bez).strip(), maximum, thema,
-                                                                 erwartung))
+                    self.v.execute("INSERT INTO aufgabe (arbeit_id, position, bezeichnung, max_punkte, thema, erwartung, "
+                                   "zusatz) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                                   (arbeit_id, pos, str(bez).strip(), maximum, thema, erwartung, int(bool(zusatz))))
         return self.aufgaben(arbeit_id)
 
     # ---- Punkte und Teilnahme ------------------------------------------------------------------
@@ -290,7 +306,8 @@ class Arbeiten:
     def ergebnisse(self, arbeit_id: int) -> list[Ergebnis]:
         a = self.arbeit(arbeit_id)
         aufgaben = self.aufgaben(arbeit_id)
-        maximum = sum(x.max_punkte for x in aufgaben)
+        maximum = hoechstpunkte_von(aufgaben)
+        pflicht = [x for x in aufgaben if not x.zusatz]
         punkte: dict[tuple[int, int], float] = {
             (sid, aid): p for aid, sid, p in self.v.execute(
                 "SELECT p.aufgabe_id, p.schueler_id, p.punkte FROM punkte p JOIN aufgabe a ON a.id = p.aufgabe_id "
@@ -309,7 +326,7 @@ class Arbeiten:
                 mitglied=m, punkte=werte, summe=summe, note_berechnet=berechnet,
                 note_manuell=Note.lies(manuell) if manuell else None, status=status, kommentar=kommentar,
                 erwartet=m.aktiv_am(a.datum),
-                unvollstaendig=bool(eingetragen) and len(eingetragen) < len(aufgaben), gruppe=gruppe))
+                unvollstaendig=bool(eingetragen) and any(werte[x.id] is None for x in pflicht), gruppe=gruppe))
         return ergebnisse
 
     def notenspiegel(self, arbeit_id: int, ergebnisse: list[Ergebnis] | None = None) -> Notenspiegel:

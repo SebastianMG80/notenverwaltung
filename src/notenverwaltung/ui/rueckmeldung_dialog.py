@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from notenverwaltung.einstellungen import rueckmeldung_vorschlag_an, schwellen
-from notenverwaltung.modell.arbeiten import STATUS, Arbeit, Arbeiten, Ergebnis
+from notenverwaltung.modell.arbeiten import STATUS, Arbeit, Arbeiten, Ergebnis, hoechstpunkte_von
 from notenverwaltung.modell.noten import zahl_text
 from notenverwaltung.modell.rueckmeldung import Textbausteine, fuelle, platzhalter_werte, vorschlag
 from notenverwaltung.modell.stammdaten import Lerngruppe
@@ -127,7 +127,7 @@ class RueckmeldungDialog(QDialog):
         self._e = e
         s = e.mitglied.schueler
         self.name.setText(f"{s.vorname} {s.nachname}")
-        hoechst = sum(a.max_punkte for a in self.aufgaben)
+        hoechst = hoechstpunkte_von(self.aufgaben)
         teile = []
         if e.summe is not None:
             teile.append(f"{zahl_text(e.summe)} von {zahl_text(hoechst)} Punkten"

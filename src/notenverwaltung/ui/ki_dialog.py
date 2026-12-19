@@ -193,11 +193,13 @@ class KiDialog(QDialog):
             else:
                 self.vorschau.setRowCount(len(self.ki.aufgaben))
                 for r, a in enumerate(self.ki.aufgaben):
-                    for c, w in enumerate([a.bezeichnung, zahl_text(a.punkte), a.thema, a.erwartung]):
+                    for c, w in enumerate([a.bezeichnung, ("+" if a.zusatz else "") + zahl_text(a.punkte),
+                                           ("Zusatz: " if a.zusatz else "") + a.thema, a.erwartung]):
                         self.vorschau.setItem(r, c, QTableWidgetItem(w))
                 self.vorschau.resizeColumnsToContents()
                 self.vorschau.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
                 text = (f"{len(self.ki.aufgaben)} Aufgaben, zusammen {zahl_text(self.ki.hoechstpunkte)} Punkte"
+                        + (f" (dazu {zahl_text(self.ki.zusatzpunkte)} Zusatzpunkte)" if self.ki.zusatzpunkte else "")
                         + (" · mit Musterlösung" if self.ki.musterloesung else ""))
                 art = "ok"
                 if self.ki.ergebnisse:
@@ -277,7 +279,7 @@ class KiDialog(QDialog):
     def _zeilen(self, vorhanden: list | None = None) -> list[tuple]:
         """Aufgaben der KI; vorhandene Aufgaben werden der Reihe nach weiterverwendet (Punkte bleiben erhalten)."""
         alt = vorhanden or []
-        return [(alt[i].id if i < len(alt) else None, a.bezeichnung, a.punkte, a.thema, a.erwartung)
+        return [(alt[i].id if i < len(alt) else None, a.bezeichnung, a.punkte, a.thema, a.erwartung, a.zusatz)
                 for i, a in enumerate(self.ki.aufgaben)]
 
     def _zuordnung_ok(self) -> bool:

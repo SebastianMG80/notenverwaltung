@@ -10,7 +10,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import date
 
-from notenverwaltung.modell.arbeiten import STATUS, Arbeiten
+from notenverwaltung.modell.arbeiten import STATUS, Arbeiten, hoechstpunkte_von
 from notenverwaltung.modell.muendlich import Muendlich
 from notenverwaltung.modell.noten import Note
 from notenverwaltung.modell.stammdaten import Lerngruppe, Schueler, Schuljahr, Stammdaten
@@ -100,7 +100,7 @@ def personenbogen(v: sqlite3.Connection, schueler_id: int) -> Personenbogen:
                     e = next((x for x in ar.ergebnisse(a.id) if x.mitglied.schueler.id == schueler_id), None)
                     if e is None or not (e.erwartet or e.summe is not None or e.note is not None or e.status):
                         continue
-                    gb.arbeiten.append(ArbeitZeile(a.titel, a.datum, e.summe, sum(x.max_punkte for x in aufgaben),
+                    gb.arbeiten.append(ArbeitZeile(a.titel, a.datum, e.summe, hoechstpunkte_von(aufgaben),
                                                    e.note, STATUS.get(e.status, e.status), e.kommentar, a.zaehlt))
             noten = mu.noten(g.id)
             zeitraeume = mu.zeitraeume(g.id, anlegen=False)

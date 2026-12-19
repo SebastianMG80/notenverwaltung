@@ -18,7 +18,7 @@ from PySide6.QtGui import QFontMetricsF
 
 from notenverwaltung.ausgabe.klassen import titel_mit_klasse
 from notenverwaltung.ausgabe.seite import Ausgabe, Messung, Seite
-from notenverwaltung.modell.arbeiten import STATUS, Arbeit, Arbeiten, Aufgabe, Ergebnis
+from notenverwaltung.modell.arbeiten import STATUS, Arbeit, Arbeiten, Aufgabe, Ergebnis, hoechstpunkte_von
 from notenverwaltung.modell.noten import zahl_text
 
 LINKS = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
@@ -88,7 +88,7 @@ class Rueckmeldebogen(Ausgabe):
         self.datum = datum or arbeit.rueckgabe or date.today()
         self.gruppe = ar.sd.lerngruppe(arbeit.lerngruppe_id)
         self.aufgaben = ar.aufgaben(arbeit.id)
-        self.hoechst = sum(a.max_punkte for a in self.aufgaben)
+        self.hoechst = hoechstpunkte_von(self.aufgaben)
         ergebnisse = [e for e in ar.ergebnisse(arbeit.id) if klasse is None or e.mitglied.klasse == klasse]
         if schueler_ids is not None:
             ergebnisse = [e for e in ergebnisse if e.mitglied.schueler.id in schueler_ids]
@@ -215,6 +215,8 @@ class Rueckmeldebogen(Ausgabe):
 
             tab_kopf()
             for i, a in enumerate(self.aufgaben):
+                if a.zusatz and e.punkte.get(a.id) is None:      # freiwillig und nicht bearbeitet: weglassen
+                    continue
                 kopf_h = self._thema_h[i]
                 erw = erwartung_fuer(a.erwartung, e.gruppe).strip()
                 stuecke = (self._stuecke(erw, ERW_BREITE, erw_pt, m, kursiv=True) if self.erwartung and erw else [])

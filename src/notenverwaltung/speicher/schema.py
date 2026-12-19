@@ -307,6 +307,10 @@ MIGRATIONEN: list[str] = [
         PRIMARY KEY (erfassung_id, schueler_id)
     );
     """,
+    # 16 (Version 1.8): Zusatzaufgaben – ihre Punkte zählen zur Summe, aber nicht zur Höchstpunktzahl
+    """
+    ALTER TABLE aufgabe ADD COLUMN zusatz INTEGER NOT NULL DEFAULT 0 CHECK (zusatz IN (0, 1));
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONEN)

@@ -8,7 +8,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 
 from notenverwaltung.ausgabe.seite import Ausgabe, Seite
-from notenverwaltung.modell.arbeiten import Arbeit, Arbeiten
+from notenverwaltung.modell.arbeiten import Arbeit, Arbeiten, hoechstpunkte_von
 from notenverwaltung.modell.noten import zahl_text
 from notenverwaltung.modell.rueckmeldung import aufgabenanalyse
 
@@ -35,7 +35,7 @@ class Aufgabenanalyse(Ausgabe):
         ergebnisse = [e for e in ar.ergebnisse(arbeit.id) if e.summe is not None]
         self.zeilen = aufgabenanalyse(ergebnisse, aufgaben)
         self.anzahl = len(ergebnisse)
-        hoechst = sum(a.max_punkte for a in aufgaben)
+        hoechst = hoechstpunkte_von(aufgaben)
         self.gesamt = (sum(e.summe for e in ergebnisse) / len(ergebnisse) / hoechst * 100
                        if ergebnisse and hoechst else None)
         self.titel = f"Aufgabenanalyse {self.gruppe.bezeichnung} – {arbeit.titel}"

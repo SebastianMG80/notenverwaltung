@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from notenverwaltung.einstellungen import einstellungen
-from notenverwaltung.modell.arbeiten import STATUS, Arbeit, ArbeitFehler, Arbeiten, Ergebnis
+from notenverwaltung.modell.arbeiten import STATUS, Arbeit, ArbeitFehler, Arbeiten, Ergebnis, hoechstpunkte_von
 from notenverwaltung.modell.noten import Notensystem, zahl, zahl_text
 from notenverwaltung.modell.stammdaten import Lerngruppe, Schuljahr, Stammdaten
 from notenverwaltung.ui.arbeit_dialoge import ArbeitDialog
@@ -117,13 +117,13 @@ class PunkteModell(QAbstractTableModel):
             return None
         if rolle == Qt.ItemDataRole.DisplayRole:
             if abschnitt == SP_SUMME:
-                return f"Summe\n({zahl_text(sum(a.max_punkte for a in self.aufgaben))})"
+                return f"Summe\n({zahl_text(hoechstpunkte_von(self.aufgaben))})"
             if abschnitt < FESTE_SPALTEN:
                 sek2 = self.arbeit is not None and self.arbeit.schluessel.system == "sek2"
                 return ["Nr.", "Name", "Kl.", "", "Noten-\npunkte" if sek2 else "Note"][abschnitt]
             if self.ist_punktespalte(abschnitt):
                 a = self.aufgaben[abschnitt - FESTE_SPALTEN]
-                return f"{a.bezeichnung}\n({zahl_text(a.max_punkte)})"
+                return f"{a.bezeichnung}\n({a.kopf})"
             return "Vermerk"
         if rolle == Qt.ItemDataRole.ToolTipRole and abschnitt == SP_NOTE:
             return ("Note direkt eintippen (z. B. 2, 3+ oder 4-) – auch ohne Punkte, etwa bei Nachschreiber:innen.\n"
@@ -131,6 +131,7 @@ class PunkteModell(QAbstractTableModel):
         if rolle == Qt.ItemDataRole.ToolTipRole and self.ist_punktespalte(abschnitt):
             a = self.aufgaben[abschnitt - FESTE_SPALTEN]
             return f"Aufgabe {a.bezeichnung}: höchstens {zahl_text(a.max_punkte)} Punkte" + (
+                "\nZusatzaufgabe: zählt zur Summe, nicht zur Höchstpunktzahl" if a.zusatz else "") + (
                 f"\n{a.thema}" if a.thema else "")
         return None
 
@@ -176,7 +177,8 @@ class PunkteModell(QAbstractTableModel):
             if not e.erwartet or e.status in ("fehlt", "befreit"):
                 return QBrush(QColor(farben.text_leise))
         if rolle == Qt.ItemDataRole.BackgroundRole:
-            if self.ist_punktespalte(s) and e.unvollstaendig and e.punkte.get(self.aufgaben[s - FESTE_SPALTEN].id) is None:
+            if (self.ist_punktespalte(s) and e.unvollstaendig and not self.aufgaben[s - FESTE_SPALTEN].zusatz
+                    and e.punkte.get(self.aufgaben[s - FESTE_SPALTEN].id) is None):
                 c = QColor(farben.warnung)
                 c.setAlpha(60)
                 return QBrush(c)
@@ -602,7 +604,7 @@ class ArbeitenTab(QWidget):
             self.spiegel.setRowCount(0)
             self.zusammenfassung.setText("")
             return
-        maximum = sum(x.max_punkte for x in self.modell.aufgaben)
+        maximum = hoechstpunkte_von(self.modell.aufgaben)
         noten = [e.note for e in self.modell.ergebnisse if e.note is not None]
         bereiche = list(reversed(a.schluessel.bereiche(maximum))) if maximum else []
         self.spiegel.setRowCount(len(bereiche))

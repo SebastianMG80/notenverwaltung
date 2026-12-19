@@ -1,6 +1,6 @@
 # Notenverwaltung – Handbuch
 
-**Für Version 1.7** · Stand Dezember 2026
+**Für Version 1.8** · Stand Dezember 2026
 
 Die Notenverwaltung führt deine Noten für ein ganzes Schuljahr: Klassenarbeiten und Klausuren mit Punkten,
 mündliche Noten, Quartals- und Halbjahresnoten mit Vorschlägen, Rückmeldungen, Sitzpläne und Ausdrucke. Alles
@@ -228,7 +228,7 @@ Aufgaben, Summe und Note. Rechts stehen der **Notenspiegel** ③ und – wenn ei
 „**Neue Arbeit**“ öffnet den Dialog für Titel, Datum, Aufgaben und Notenschlüssel. Über den Pfeil ▾ daneben legst du
 eine Arbeit auch **mit KI-Vorlage** an oder **importierst eine digitale Arbeit** (siehe unten).
 
-![Arbeit anlegen: Aufgaben mit Höchstpunkten und Thema](bilder/11_arbeit_dialog.png)
+![Arbeit anlegen: Aufgaben mit Höchstpunkten und Thema, Zusatzaufgabe „Z“](bilder/11_arbeit_dialog.png)
 
 - **Datum** – bestimmt Halbjahr und Quartal und wer teilnimmt (wer an dem Tag in der Gruppe war).
 - **Datum für die Notenabschnitte** – das Rückgabedatum, das auf Abschnitten und Rückmeldebögen steht.
@@ -237,6 +237,12 @@ eine Arbeit auch **mit KI-Vorlage** an oder **importierst eine digitale Arbeit**
 - **Aufgaben:** „+ Aufgabe“ und „+ Teilaufgabe“ – Teilaufgaben heißen wie in einer Punkteliste „3a“, dann „b“,
   „c“. Je Aufgabe Höchstpunkte, ein kurzes **Thema** (erscheint auf Rückmeldebögen und in der Aufgabenanalyse) und
   auf Wunsch ein **Erwartungshorizont**.
+- **Zusatzaufgabe:** „+ Zusatzaufgabe“ legt am Ende eine Aufgabe „Z“ an (bei einer bestehenden Aufgabe genügt das
+  Häkchen in der Spalte **Zusatz**). Ihre Punkte zählen zur Summe, aber **nicht zur Höchstpunktzahl**: Bei 56
+  möglichen Punkten und 4 Zusatzpunkten bleibt die Höchstpunktzahl 56, wer 54 + 3 erreicht, hat 57 von 56 Punkten
+  (102 %). Über 100 % gibt es die beste Note; der Standardschlüssel vergibt die 1+ ab 105 %, die damit erst
+  erreichbar wird. Im Punkteraster steht über der Spalte „(+4)“; eine leere Zusatzaufgabe gilt nicht als Lücke.
+  Auf Rückmeldebogen und Notenabschnitt erscheint sie wie eine Aufgabe – aber nur bei denen, die darin Punkte haben.
 - **Musterlösung** im zweiten Reiter.
 
 ### Der Notenschlüssel
@@ -282,7 +288,8 @@ Analyse als eigenen Ausdruck ohne Namen, etwa für die Fachkonferenz.
 
 Für Arbeiten, die du mit einer KI vorbereitest, liefert „**Neue Arbeit ▾ → Mit KI-Vorlage …**“ eine fertige Anweisung. Du kopierst sie
 in die KI deiner Wahl, ergänzt deine Arbeit oder das Thema und fügst die Antwort im zweiten Reiter wieder ein.
-Das Programm liest daraus Aufgaben, Punkte, Themen, Erwartungshorizont und Musterlösung.
+Das Programm liest daraus Aufgaben, Punkte, Themen, Erwartungshorizont und Musterlösung – eine freiwillige
+Zusatzaufgabe kommt mit `"zusatz": true` gleich als Zusatzaufgabe an.
 
 ![KI-Vorlage: Anweisung kopieren, Antwort einfügen](bilder/13_ki_vorlage.png)
 
@@ -796,7 +803,7 @@ hast, was du erwartet hast und was passiert ist; die Programmversion steht unter
 **Noten mit Tendenz:** 1+ = 0,7; 1 = 1,0; 1- = 1,3; 2+ = 1,7; 2 = 2,0; 2- = 2,3 und so weiter.
 
 **Note einer Klassenarbeit:** aus der Summe der Punkte und dem Notenschlüssel der Arbeit (Prozentgrenzen, gerundet
-wie in einer Tabellenkalkulation).
+wie in einer Tabellenkalkulation). Zusatzaufgaben zählen zur Summe, nicht zur Höchstpunktzahl.
 
 **Schriftlicher Schnitt** eines Halbjahres oder Quartals: Mittel der Noten aller Arbeiten, die zählen, gewichtet mit
 ihrem Gewicht. Eine Arbeit gehört zum Halbjahr bzw. Quartal ihres Datums.

@@ -22,7 +22,7 @@ from PySide6.QtGui import QFontMetricsF
 
 from notenverwaltung.ausgabe.klassen import titel_mit_klasse
 from notenverwaltung.ausgabe.seite import Ausgabe, Seite
-from notenverwaltung.modell.arbeiten import Arbeit, Arbeiten, Aufgabe, Ergebnis
+from notenverwaltung.modell.arbeiten import Arbeit, Arbeiten, Aufgabe, Ergebnis, hoechstpunkte_von
 from notenverwaltung.modell.noten import zahl_text
 
 LINKS = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
@@ -87,7 +87,7 @@ class Notenabschnitte(Ausgabe):
         self.datum = datum or arbeit.rueckgabe or date.today()
         self.gruppe = ar.sd.lerngruppe(arbeit.lerngruppe_id)
         self.aufgaben: list[Aufgabe] = ar.aufgaben(arbeit.id)
-        self.hoechst = sum(a.max_punkte for a in self.aufgaben)
+        self.hoechst = hoechstpunkte_von(self.aufgaben)
         ergebnisse = [e for e in ar.ergebnisse(arbeit.id) if klasse is None or e.mitglied.klasse == klasse]
         if schueler_ids is not None:
             ergebnisse = [e for e in ergebnisse if e.mitglied.schueler.id in schueler_ids]
@@ -162,13 +162,14 @@ class Notenabschnitte(Ausgabe):
         # Tabelle Aufgabe / max / erreicht; bei Platzmangel zweizeilig
         beschriftung = 17.0
         summe_b = 11.0
-        n = len(self.aufgaben)
-        bloecke = [self.aufgaben]
+        aufgaben = [a for a in self.aufgaben if not a.zusatz or e.punkte.get(a.id) is not None]   # Zusatz nur mit Punkten
+        n = len(aufgaben)
+        bloecke = [aufgaben]
         spalte = (ib - beschriftung - summe_b) / max(1, n)
         pt = self._schriftgroesse(s, spalte)
         if pt is None:  # zu viele Aufgaben für eine Zeile: zweizeilig, damit es lesbar bleibt
             mitte = math.ceil(n / 2)
-            bloecke = [self.aufgaben[:mitte], self.aufgaben[mitte:]]
+            bloecke = [aufgaben[:mitte], aufgaben[mitte:]]
             spalte = (ib - beschriftung - summe_b) / mitte
             pt = self._schriftgroesse(s, spalte) or MIN_PT
         self.schrift_pt, self.zweizeilig = pt, len(bloecke) == 2

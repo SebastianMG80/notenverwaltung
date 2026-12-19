@@ -38,20 +38,25 @@ from notenverwaltung.ui.bausteine import Datumsfeld, Hinweis, OptionalesDatum, f
 # ---- Aufgaben-Editor -----------------------------------------------------------------------------
 
 class AufgabenEditor(QWidget):
-    """Tabelle der Aufgaben: Bezeichnung, Höchstpunkte, Thema. Schnelle Knöpfe für Aufgabe/Teilaufgabe."""
+    """Tabelle der Aufgaben: Bezeichnung, Höchstpunkte, Zusatzaufgabe, Thema. Schnelle Knöpfe für Aufgabe,
+    Teilaufgabe und Zusatzaufgabe (Punkte zählen zur Summe, nicht zur Höchstpunktzahl)."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.tabelle = QTableWidget(0, 3)
-        self.tabelle.setHorizontalHeaderLabels(["Aufgabe", "Punkte", "Thema (für den Rückmeldebogen)"])
+        self.tabelle = QTableWidget(0, 4)
+        self.tabelle.setHorizontalHeaderLabels(["Aufgabe", "Punkte", "Zusatz", "Thema (für den Rückmeldebogen)"])
+        self.tabelle.horizontalHeaderItem(2).setToolTip("Zusatzaufgabe: Die Punkte zählen zur Summe, aber nicht zur "
+                                                         "Höchstpunktzahl – mehr als 100 % ergeben die beste Note.")
         self.tabelle.verticalHeader().setVisible(False)
-        self.tabelle.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self.tabelle.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         self.tabelle.setColumnWidth(0, 80)
         self.tabelle.setColumnWidth(1, 70)
+        self.tabelle.setColumnWidth(2, 60)
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tabelle.itemChanged.connect(self._summe)
         knoepfe = QHBoxLayout()
         for text, slot in (("＋ Aufgabe", self.neue_aufgabe), ("＋ Teilaufgabe", self.neue_teilaufgabe),
+                           ("＋ Zusatzaufgabe", self.neue_zusatzaufgabe),
                            ("▲", lambda: self._schiebe(-1)), ("▼", lambda: self._schiebe(1)),
                            ("Entfernen", self._entfernen)):
             k = QPushButton(text)
@@ -65,7 +70,7 @@ class AufgabenEditor(QWidget):
         lay.addLayout(knoepfe)
         lay.addWidget(self.tabelle, 1)
 
-    # Zeilendaten: (id oder None, bezeichnung, punkte, thema, erwartung)
+    # Zeilendaten: (id oder None, bezeichnung, punkte, thema, erwartung[, zusatz])
     def setze(self, zeilen: list[tuple]) -> None:
         self.tabelle.blockSignals(True)
         self.tabelle.setRowCount(0)
@@ -74,7 +79,7 @@ class AufgabenEditor(QWidget):
         self.tabelle.blockSignals(False)
         self._summe()
 
-    def _zeile(self, aid, bez, punkte, thema="", erwartung="", zeile: int | None = None) -> None:
+    def _zeile(self, aid, bez, punkte, thema="", erwartung="", zusatz=False, zeile: int | None = None) -> None:
         r = self.tabelle.rowCount() if zeile is None else zeile
         self.tabelle.insertRow(r)
         a = QTableWidgetItem(str(bez))
@@ -83,7 +88,11 @@ class AufgabenEditor(QWidget):
         p = QTableWidgetItem(zahl_text(punkte))
         p.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.tabelle.setItem(r, 1, p)
-        self.tabelle.setItem(r, 2, QTableWidgetItem(thema))
+        z = QTableWidgetItem()
+        z.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+        z.setCheckState(Qt.CheckState.Checked if zusatz else Qt.CheckState.Unchecked)
+        self.tabelle.setItem(r, 2, z)
+        self.tabelle.setItem(r, 3, QTableWidgetItem(thema))
 
     def zeilen(self) -> list[tuple]:
         """Liest die Tabelle; wirft ArbeitFehler bei ungültigen Punkten."""
@@ -98,18 +107,27 @@ class AufgabenEditor(QWidget):
                 raise ArbeitFehler(f"Aufgabe {bez or r + 1}: „{text}“ ist keine Punktzahl.") from None
             if punkte is None:
                 raise ArbeitFehler(f"Aufgabe {bez or r + 1}: Bitte die Höchstpunktzahl angeben.")
-            thema = self.tabelle.item(r, 2).text() if self.tabelle.item(r, 2) else ""
-            ergebnis.append((aid, bez, punkte, thema, erwartung))
+            thema = self.tabelle.item(r, 3).text() if self.tabelle.item(r, 3) else ""
+            ergebnis.append((aid, bez, punkte, thema, erwartung, self._ist_zusatz(r)))
         return ergebnis
 
+    def _ist_zusatz(self, r: int) -> bool:
+        item = self.tabelle.item(r, 2)
+        return item is not None and item.checkState() == Qt.CheckState.Checked
+
     def _summe(self, *_) -> None:
-        summe = 0.0
+        summe = zusatz = 0.0
         for r in range(self.tabelle.rowCount()):
             try:
-                summe += zahl(self.tabelle.item(r, 1).text() if self.tabelle.item(r, 1) else "") or 0
+                wert = zahl(self.tabelle.item(r, 1).text() if self.tabelle.item(r, 1) else "") or 0
             except ValueError:
-                pass
-        self.gesamt.setText(f"Gesamt: {zahl_text(summe)} Punkte")
+                continue
+            if self._ist_zusatz(r):
+                zusatz += wert
+            else:
+                summe += wert
+        self.gesamt.setText(f"Gesamt: {zahl_text(summe)} Punkte"
+                            + (f" (dazu {zahl_text(zusatz)} Zusatzpunkte)" if zusatz else ""))
 
     def _bezeichnungen(self) -> list[str]:
         return [self.tabelle.item(r, 0).text() for r in range(self.tabelle.rowCount()) if self.tabelle.item(r, 0)]
@@ -140,12 +158,20 @@ class AufgabenEditor(QWidget):
         self._summe()
         self.tabelle.setCurrentCell(self.tabelle.rowCount() - 1, 1)
 
+    def neue_zusatzaufgabe(self) -> None:
+        """Am Ende eine Zusatzaufgabe „Z“ (bzw. „Z2“ …), Punkte zählen nicht zur Höchstpunktzahl."""
+        vorhanden = set(self._bezeichnungen())
+        bez = next(b for b in ["Z"] + [f"Z{i}" for i in range(2, 100)] if b not in vorhanden)
+        self._zeile(None, bez, 1, zusatz=True)
+        self._summe()
+        self.tabelle.setCurrentCell(self.tabelle.rowCount() - 1, 1)
+
     def _schiebe(self, schritt: int) -> None:
         r = self.tabelle.currentRow()
         ziel = r + schritt
         if r < 0 or not 0 <= ziel < self.tabelle.rowCount():
             return
-        werte = [self.tabelle.takeItem(r, c) for c in range(3)]
+        werte = [self.tabelle.takeItem(r, c) for c in range(4)]
         self.tabelle.removeRow(r)
         self.tabelle.insertRow(ziel)
         for c, item in enumerate(werte):
@@ -348,7 +374,7 @@ class ArbeitDialog(QDialog):
 
         self.aufgaben = AufgabenEditor()
         if arbeit:
-            self.aufgaben.setze([(a.id, a.bezeichnung, a.max_punkte, a.thema, a.erwartung)
+            self.aufgaben.setze([(a.id, a.bezeichnung, a.max_punkte, a.thema, a.erwartung, a.zusatz)
                                  for a in ar.aufgaben(arbeit.id)])
         else:
             self.aufgaben.setze([(None, str(i), 5, "", "") for i in range(1, 5)])
@@ -378,7 +404,7 @@ class ArbeitDialog(QDialog):
 
     def _schluessel(self) -> None:
         try:
-            maximum = sum(z[2] for z in self.aufgaben.zeilen())
+            maximum = sum(z[2] for z in self.aufgaben.zeilen() if not z[5])
         except ArbeitFehler:
             maximum = 0
         d = SchluesselDialog(self.ar, self.schluessel, maximum or 100, self)
@@ -391,11 +417,13 @@ class ArbeitDialog(QDialog):
             zeilen = self.aufgaben.zeilen()
             if not zeilen:
                 raise ArbeitFehler("Bitte mindestens eine Aufgabe anlegen.")
-            for _, bez, punkte, _, _ in zeilen:
+            for _, bez, punkte, *_ in zeilen:
                 if not bez:
                     raise ArbeitFehler("Jede Aufgabe braucht eine Bezeichnung.")
                 if punkte < 0:
                     raise ArbeitFehler(f"Aufgabe {bez}: Die Höchstpunktzahl darf nicht negativ sein.")
+            if all(z[5] for z in zeilen):
+                raise ArbeitFehler("Mindestens eine Aufgabe muss zur Höchstpunktzahl zählen (keine Zusatzaufgabe sein).")
             if self.alt is None:
                 a = self.ar.lege_arbeit_an(self.gruppe.id, self.titel.text(), self.datum.wert(),
                                            schluessel=self.schluessel, rueckgabe=self.rueckgabe.wert(),

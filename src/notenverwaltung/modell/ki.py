@@ -33,6 +33,7 @@ class KiAufgabe:
     punkte: float
     thema: str = ""
     erwartung: str = ""
+    zusatz: bool = False          # freiwillige Zusatzaufgabe: zählt nicht zur Gesamtpunktzahl
 
 
 @dataclass(frozen=True)
@@ -62,7 +63,12 @@ class KiArbeit:
 
     @property
     def hoechstpunkte(self) -> float:
-        return sum(a.punkte for a in self.aufgaben)
+        """Ohne Zusatzaufgaben."""
+        return sum(a.punkte for a in self.aufgaben if not a.zusatz)
+
+    @property
+    def zusatzpunkte(self) -> float:
+        return sum(a.punkte for a in self.aufgaben if a.zusatz)
 
 
 BEISPIEL = {
@@ -74,6 +80,7 @@ BEISPIEL = {
          "erwartung": "m = (y2 − y1)/(x2 − x1) korrekt angesetzt (2 P.), Ergebnis m = 2 (2 P.)"},
         {"bezeichnung": "2a", "punkte": 3, "thema": "Wertetabelle", "erwartung": "…"},
         {"bezeichnung": "b", "punkte": 3, "thema": "Graph zeichnen", "erwartung": "…"},
+        {"bezeichnung": "Z", "punkte": 2, "thema": "Zusatzaufgabe: Schnittpunkt", "erwartung": "…", "zusatz": True},
     ],
     "musterloesung": "Aufgabe 1: …\nAufgabe 2a: …",
 }
@@ -110,6 +117,7 @@ Antworte ausschließlich mit einem JSON-Objekt in genau diesem Format (keine wei
 {json.dumps(BEISPIEL, ensure_ascii=False, indent=2)}
 
 Regeln: "punkte" ist eine Zahl; "format" bleibt genau "{FORMAT}"; Zeilenumbrüche in Texten als \\n.
+"zusatz": true nur bei einer freiwilligen Zusatzaufgabe (ihre Punkte zählen nicht zur Gesamtpunktzahl), sonst weglassen.
 
 --- Hier folgt die Arbeit bzw. die Beschreibung ---
 """.replace("\n\n\n", "\n\n")
@@ -186,9 +194,14 @@ def lies_antwort(text: str) -> KiArbeit:
         bez = str(a.get("bezeichnung", "")).strip()[:20]
         if not bez:
             raise KiFehler(f"Aufgabe {i} hat keine Bezeichnung.")
+        zusatz = a.get("zusatz", False)
+        if zusatz not in (True, False, None, 0, 1):
+            raise KiFehler(f"Aufgabe {bez}: „zusatz“ muss true oder false sein.")
         aufgaben.append(KiAufgabe(bez, _zahl(a.get("punkte"), f"Aufgabe {bez}"),
                                   str(a.get("thema", "") or "").strip()[:200],
-                                  str(a.get("erwartung", "") or "").strip()[:5000]))
+                                  str(a.get("erwartung", "") or "").strip()[:5000], bool(zusatz)))
+    if all(a.zusatz for a in aufgaben):
+        raise KiFehler("Mindestens eine Aufgabe muss zur Gesamtpunktzahl zählen (nicht alle sind Zusatzaufgaben).")
     datum = None
     if daten.get("datum"):
         try:

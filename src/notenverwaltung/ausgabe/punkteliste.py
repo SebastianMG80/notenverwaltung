@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt
 
 from notenverwaltung.ausgabe.klassen import titel_mit_klasse
 from notenverwaltung.ausgabe.seite import Ausgabe, Seite
-from notenverwaltung.modell.arbeiten import STATUS, Arbeit, Arbeiten, Ergebnis
+from notenverwaltung.modell.arbeiten import STATUS, Arbeit, Arbeiten, Ergebnis, hoechstpunkte_von
 from notenverwaltung.modell.noten import zahl_text
 
 LINKS = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
@@ -53,7 +53,7 @@ class Punkteliste(Ausgabe):
         self.gruppe = ar.sd.lerngruppe(arbeit.lerngruppe_id)
         self.jahr = ar.sd.schuljahr(self.gruppe.schuljahr_id)
         self.aufgaben = ar.aufgaben(arbeit.id)
-        self.hoechst = sum(a.max_punkte for a in self.aufgaben)
+        self.hoechst = hoechstpunkte_von(self.aufgaben)
         alle = [e for e in ar.ergebnisse(arbeit.id) if klasse is None or e.mitglied.klasse == klasse]
         self.klasse = klasse
         zeilen = [e for e in alle if e.erwartet or e.summe is not None or e.note is not None]
@@ -136,7 +136,7 @@ class Punkteliste(Ausgabe):
             s.schrift(pt_aufgabe, fett=True)
             s.text(x, y + 0.5, b, 4.5, a.bezeichnung, MITTE)
             s.schrift(pt_aufgabe - 1)
-            s.text(x, y + 4.3, b, 4.2, f"({zahl_text(a.max_punkte)})", MITTE)
+            s.text(x, y + 4.3, b, 4.2, f"({a.kopf})", MITTE)
         x, b = sp[4 + na]
         s.schrift(8, fett=True)
         s.text(x, y + 0.5, b, 4.5, "Summe", MITTE)
@@ -164,7 +164,7 @@ class Punkteliste(Ausgabe):
             for i, a in enumerate(self.aufgaben):
                 x, b = sp[4 + i]
                 p = e.punkte.get(a.id)
-                if p is None and e.unvollstaendig and self.o.luecken_hervorheben:
+                if p is None and e.unvollstaendig and self.o.luecken_hervorheben and not a.zusatz:
                     s.flaeche(x, y, b, ZEILE, FARBE_LUECKE)
                 s.text(x, y, b, ZEILE, zahl_text(p), MITTE)
             s.schrift(8.5, fett=True)

@@ -328,6 +328,10 @@ def main(filter_: str = "") -> int:
     ad = ArbeitDialog(ar, jahr, b["d82"], ar.arbeit(b["a1"].id), f)
     ad.resize(900, 640)
     ad.show()
+    ad.aufgaben.neue_zusatzaufgabe()                     # nur für das Bild: Zusatzaufgabe „Z“ (wird nicht gespeichert)
+    zr = ad.aufgaben.tabelle.rowCount() - 1
+    ad.aufgaben.tabelle.item(zr, 1).setText("4")
+    ad.aufgaben.tabelle.item(zr, 3).setText("Leserbrief (freiwillig)")
     foto("11_arbeit_dialog", ad, filter_=F)
     ad.close()
     a1 = ar.arbeit(b["a1"].id)
