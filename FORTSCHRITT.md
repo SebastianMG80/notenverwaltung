@@ -130,6 +130,7 @@ Die Korrekturen sind committet und gepusht (`2fa74f3`), CI unter Linux und Windo
 Abschnitt 6 des Berichts (u. a. Hauptschlüssel beim Passwortwechsel erneuern, Notenschlüssel unter 10 Punkten).
 
 ## Nächster Schritt
+21.12.2026: **Release v2.1.0 veröffentlicht** (Push durch Sebastian; CI grün: Tests, Builds Linux/Windows, Gegenprobe, Release mit beiden Zips): https://github.com/SebastianMG80/notenverwaltung/releases/tag/v2.1.0
 21.12.2026: **Version 2.1.0** (Übernahmen aus ChatGPTs 2.0.0) lokal committet, Linux-Paket in den Ergebnissen (1.9.0 → `_alt/`). Freigabe: `git push origin main`, Tag `v2.1.0` → ein Release mit 1.6.0–2.1.0.
 19.12.2026: **Version 1.9.0** (Ergebnisspiegel) lokal committet, Linux-Paket in den Ergebnissen (1.8.0 → `_alt/`). Kopfbild einmal unter Datei → Angaben für Ausdrucke laden (Datei liegt in `Ergebnisse/Programme/Notenverwaltung/Kopfbild/`). Freigabe: `git push origin main`, Tag `v1.9.0` → ein Release mit 1.6.0–1.9.0.
 19.12.2026: **Version 1.8.0** (Zusatzaufgaben) lokal committet; Linux-Paket gebaut (Selbsttest bestanden) und nach `Ergebnisse/Programme/Notenverwaltung/` gelegt (1.6.0 → `_alt/`). Freigabe durch Sebastian: `git push origin main`, Tag `v1.8.0` setzen und pushen → ein Release mit den Neuerungen aus 1.6.0–1.8.0.
