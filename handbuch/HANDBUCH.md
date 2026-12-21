@@ -1,6 +1,6 @@
 # Notenverwaltung – Handbuch
 
-**Für Version 1.9** · Stand Dezember 2026
+**Für Version 2.1** · Stand Dezember 2026
 
 Die Notenverwaltung führt deine Noten für ein ganzes Schuljahr: Klassenarbeiten und Klausuren mit Punkten,
 mündliche Noten, Quartals- und Halbjahresnoten mit Vorschlägen, Rückmeldungen, Sitzpläne und Ausdrucke. Alles
@@ -94,9 +94,10 @@ dieselbe Datei nie auf zwei Rechnern gleichzeitig; das Programm warnt, wenn sie 
 
 ## 3 Das Hauptfenster
 
-Links steht die **Leiste** ①: das Schuljahr, die Liste der Schüler:innen und deine Lerngruppen. Rechts arbeitest du.
+Links steht die **Leiste** ①: das Schuljahr, die Liste der Schüler:innen und deine Lerngruppen. Darüber stehen
+Programmname und Version, darunter die Knöpfe **Schnellsuche** (Strg+F) und **Jetzt sperren**. Rechts arbeitest du.
 Die Seite **Schuljahr** zeigt die **offenen Punkte** ② – was vor der nächsten Notenabgabe noch zu tun ist
-(Kapitel 15).
+(Kapitel 15): oben als Knöpfe mit Anzahl je Kategorie, darunter die Liste.
 
 ![Hauptfenster mit Leiste ① und offenen Punkten ②](bilder/04_schuljahr_offene_punkte.png)
 
@@ -265,6 +266,10 @@ Punkte lehnt das Programm ab. Summe und Note erscheinen sofort, der Notenspiegel
 - **Richtung:** oben „Enter: nach rechts“ (Person für Person) oder „Enter: nach unten“ (Aufgabe für Aufgabe).
   Beim aufgabenweisen Korrigieren geht es nach der letzten Person mit der ersten Person der nächsten Aufgabe weiter;
   daneben steht z. B. „Aufgabe 2a: 17 von 22 eingetragen“. Die Wahl bleibt gespeichert.
+- **F8** springt zur nächsten Lücke, **Umschalt+F8** zur vorigen. Der Knopf über dem Notenspiegel zeigt die
+  Anzahl leerer Pflichtfelder in der aktuellen Ansicht. Die Suche folgt der Enter-Richtung und beginnt am Ende
+  wieder von vorn. Sie überspringt Zusatzaufgaben, festgesetzte Noten und Personen mit Vermerk oder außerhalb
+  ihrer Teilnahmezeit. Eine eingetragene Null zählt als Ergebnis.
 - **Tab** springt seitlich, **Entf** leert markierte Felder, **Esc** bricht eine Eingabe ab.
 - Farbig hinterlegt: Bei dieser Person fehlen noch Aufgaben.
 
@@ -636,9 +641,17 @@ in Kapitel 3:
 - fehlende Quartals- und Halbjahresnoten ab drei Wochen vor dem Ende des Zeitraums. Mit ⚠ markiert ist, was in der
   nächsten Woche fällig oder schon überfällig ist.
 
-Doppelklick oder Enter springt direkt zur Stelle.
+Wähle eine Kategorie über der Liste und gib bei Bedarf einen Teil der Gruppenbezeichnung ins Filterfeld ein.
+Die Zahlen zählen Listeneinträge. Die Nachschreibliste steht für alle noch ausstehenden Nachschreibarbeiten.
+Mit **Zurücksetzen** siehst du wieder alle Einträge.
+
+**Eintrag öffnen** oder **Enter** führt zum ersten fehlenden Wert oder zur Nachschreibliste.
+Ein zuvor gesetzter Klassenfilter wird für den Sprung zum fehlenden Wert aufgehoben.
 
 ### Schnellsuche (Strg+F)
+
+Kombiniere einen Namen mit der Klasse oder dem Fach, etwa „Müller 9a“ oder „Müller Mathe“.
+Arbeiten findest du auch über Thema und Datum. Bei mehr als 60 Treffern hilft ein weiteres Suchwort.
 
 Einen Teil des Namens tippen – auch ohne Akzente („oztu“ findet „Öztürk“); mehrere Wörter grenzen ein. Die Liste
 zeigt die Person mit allen ihren Lerngruppen, dazu passende Lerngruppen und Arbeiten. ↑ ↓ wählen, Enter öffnet:
@@ -809,6 +822,7 @@ hast, was du erwartet hast und was passiert ist; die Programmversion steht unter
 | Strg+L | Neue Lerngruppe |
 | Strg+Z / Strg+Y | Rückgängig / Wiederholen |
 | Strg+F | Schnellsuche |
+| F8 / Umschalt+F8 | Nächste / vorige Lücke im Punkteraster |
 | Strg+B | Schüler:innen-Bogen der gewählten Person |
 | Strg+Umschalt+L | Programm sofort sperren |
 | Strg+Plus / Strg+Minus | Schrift größer / kleiner |

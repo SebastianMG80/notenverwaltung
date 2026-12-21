@@ -179,6 +179,9 @@ Gewicht.</p>
 <ul>
 <li>Einfach lostippen: <b>Enter</b> übernimmt und springt weiter – je nach Einstellung nach rechts (Person für
 Person) oder nach unten (Aufgabe für Aufgabe). <b>Tab</b> geht seitlich, <b>Entf</b> leert markierte Felder.</li>
+<li><b>F8</b> springt zum nächsten leeren Pflichtfeld der sichtbaren Klasse, <b>Umschalt+F8</b> zum vorigen.
+Die Suche folgt der Enter-Richtung und beginnt am Ende wieder von vorn. Zusatzaufgaben, festgesetzte Noten,
+Abwesenheiten und Personen außerhalb ihrer Teilnahmezeit werden übersprungen.</li>
 <li><b>Aufgabe für Aufgabe korrigieren:</b> oben „Enter: nach unten“ wählen. Nach der letzten Person geht es mit
 der ersten Person der nächsten Aufgabe weiter; die Wahl bleibt gespeichert. Neben der Auswahl steht, wie viele
 schon eingetragen sind („Aufgabe 3a: 17 von 28 eingetragen“) – ohne „fehlt“, „schreibt nach“ und „befreit“.</li>
@@ -299,6 +302,8 @@ Platz. Von Platz zu Platz ziehen tauscht die beiden. Doppelklick macht einen Pla
     Thema("uebersichten", "Schnellsuche, offene Punkte, Klassenübersicht", """
 <h2>Schnellsuche, offene Punkte, Klassenübersicht</h2>
 <h3>Schnellsuche (Strg + F)</h3>
+<p>Kombiniere Name und Klasse oder Fach („Müller 9a“, „Müller Mathe“). Arbeiten findest du auch über
+Datum und Thema. Bei mehr als 60 Treffern grenze die Suche mit einem weiteren Wort ein.</p>
 <p>Einen Teil des Namens tippen – auch ohne Akzente („oztu“ findet „Öztürk“), mehrere Wörter grenzen ein. Die Liste
 zeigt die Person mit allen ihren Lerngruppen, dazu passende Lerngruppen und Arbeiten. <b>↑ ↓</b> wählen,
 <b>Enter</b> öffnet: eine Person in einer Lerngruppe öffnet die Gruppe im aktuellen Reiter und markiert ihre
@@ -312,7 +317,9 @@ Zeile; die Person allein öffnet die Liste der Schüler:innen.</p>
 <li>fehlende Quartals- und Halbjahresnoten ab drei Wochen vor dem Ende des Zeitraums. Mit ⚠ markiert ist,
 was in der nächsten Woche fällig oder schon überfällig ist.</li>
 </ul>
-<p>Doppelklick oder Enter springt direkt zur Stelle.</p>
+<p>Die Zahlen über der Liste zählen Einträge. Die Nachschreibliste zählt als ein Eintrag.
+Klicke auf eine Kategorie oder tippe eine Lerngruppe ins Filterfeld. „Zurücksetzen“ zeigt alles.
+Mit „Eintrag öffnen“ oder Enter springst du zum ersten fehlenden Wert. Dabei wird der Klassenfilter aufgehoben.</p>
 <h3>Klassenübersicht (alle Fächer)</h3>
 <p>Menü <b>Übersichten → Klassenübersicht (alle Fächer) …</b>: Klasse wählen – das Programm sammelt alle deine
 Lerngruppen des Schuljahres, in denen Schüler:innen dieser Klasse sitzen (Klassen-Fächer und Kurse), und druckt
@@ -533,6 +540,7 @@ stehen in der (verschlüsselten) Datenbank.</li>
 <tr><td><b>Strg + L</b></td><td>Neue Lerngruppe</td></tr>
 <tr><td><b>Strg + Z</b></td><td>Rückgängig (jede Änderung seit dem Öffnen, bis zu 200 Schritte)</td></tr>
 <tr><td><b>Strg + Y / Strg + Umschalt + Z</b></td><td>Wiederholen</td></tr>
+<tr><td><b>F8 / Umschalt + F8</b></td><td>Nächste / vorige Lücke im Punkteraster</td></tr>
 <tr><td><b>Strg + F</b></td><td>Schnellsuche: Namen, Lerngruppen, Arbeiten</td></tr>
 <tr><td><b>Strg + B</b></td><td>Schüler:innen-Bogen der gewählten Person</td></tr>
 <tr><td><b>Strg + Umschalt + L</b></td><td>Programm sofort sperren</td></tr>

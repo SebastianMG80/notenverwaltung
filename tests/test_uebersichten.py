@@ -203,3 +203,85 @@ def test_offene_punkte_auf_der_schuljahrsseite(fenster, monkeypatch):
     ar.loesche_arbeit(a.id)
     seite.offene_punkte_laden(heute=date(2026, 9, 20))
     assert seite.offen.item(0).text() == "✓ Nichts offen." and not seite.offen.item(0).flags() & Qt.ItemFlag.ItemIsEnabled
+
+
+def test_suche_mit_klasse_fach_und_datum(welt):
+    from notenverwaltung.ui.schnellsuche import Suchindex
+
+    db, sd, jahr, m, ek, ids = welt
+    a = Arbeiten(db.verbindung).lege_arbeit_an(m.id, "Brüche", date(2026, 9, 10), [("1", 10)])
+    index = Suchindex(sd, jahr)
+    assert [t.gruppe_id for t in index.suche("9.2 Ayse erdkunde")] == [None, ek.id]
+    assert [t.arbeit_id for t in index.suche("10.09. bruche M9")] == [a.id]
+    assert [t.schueler_id for t in index.suche("ozturk, ayse", True)] == [ids[0]]
+    assert not index.suche("Erdkunde", True)
+
+
+def test_filter_ohne_datenbankaenderung(fenster):
+    f, g, ids, a = fenster
+    f.offene_punkte()
+    s = f.seite_jahr
+    s.offene_punkte_laden(stichtage(f.jahr)["q1"])
+    vorher = f.db.verbindung.total_changes
+    s.filter["dringend"].click()
+    assert s.offen.count() == 1 and "Quartalsnote" in s.offen.item(0).text()
+    s.filtertext.setText("unbekannt")
+    assert not s.oeffnen.isEnabled() and "Keine Treffer" in s.offen.item(0).text()
+    s.reset.click()
+    assert s.offen.count() == 2 and s.oeffnen.isEnabled()
+    assert f.db.verbindung.total_changes == vorher
+    s.filter["arbeit"].click()
+    assert s.offen.count() == 1
+    s.filtertext.setText("KA M9")
+    s.oeffnen.click()
+    assert f.seite_gruppe.arbeiten.aktuelle_arbeit().id == a.id
+    neu = f.sd.lege_schuljahr_an("2027/28", date(2027, 8, 1), date(2028, 2, 1), date(2028, 7, 31))
+    f.wechsle_schuljahr(neu)
+    f.offene_punkte()
+    assert not s.filtertext.text() and s.filter[""].isChecked()
+
+
+def test_sprung_aus_offenen_punkten(fenster):
+    from notenverwaltung.ui.seiten.muendlich_tab import FEST
+    from notenverwaltung.ui.seiten.noten_tab import ROLLE_ART
+
+    f, g, ids, a = fenster
+    v = f.db.verbindung
+    mu = Muendlich(v)
+    z = mu.zeitraeume(g.id)[1]
+    mu.setze_note(z.id, ids[0], Note.aus_kurz("2"))
+    Zeugnis(v).setze(g.id, ids[0], "q1", Note.aus_kurz("1"))
+    punkte = offene_punkte(v, f.jahr, z.ende + timedelta(days=1))
+    f.offenen_punkt_oeffnen(next(p for p in punkte if p.zeitraum_id == z.id))
+    seite = f.seite_gruppe
+    assert seite.aktuelle_person() == ids[1] and seite.muendlich.raster.currentIndex().column() == FEST + 1
+    seite.noten.zeitraum.setCurrentIndex(2)
+    seite.noten._zeitraum_gewaehlt = True
+    f.offenen_punkt_oeffnen(next(p for p in punkte if p.notenart == "q1"))
+    assert seite.aktuelle_person() == ids[1] and seite.noten.tabelle.currentItem().data(ROLLE_ART) == "q1"
+    ar = Arbeiten(v)
+    ar.setze_punkte(ar.aufgaben(a.id)[0].id, ids[0], 0)
+    f.offenen_punkt_oeffnen(next(p for p in punkte if p.art == "arbeit"))
+    assert seite.aktuelle_person() == ids[1]
+
+
+def test_sprung_beachtet_bisherigen_klassenfilter(fenster):
+    f, g, ids, a = fenster
+    sid = f.sd.lege_schueler_an(f.jahr.id, "Graf", "Mia", "9b").id
+    f.sd.fuege_hinzu(g.id, [sid])
+    f.oeffne_gruppe(g.id)
+    s = f.seite_gruppe
+    s.klasse_wahl.setCurrentIndex(s.klasse_wahl.findData("9a"))
+    assert s.klasse_wahl.currentData() == "9a"
+    f.oeffne_gruppe(g.id, schueler_id=sid)
+    assert s.aktuelle_person() == sid and s.klasse_wahl.currentIndex() == 0
+
+
+def test_grosse_klasse_verdraengt_lerngruppe_nicht(welt):
+    db, sd, jahr, m, ek, ids = welt
+    gruppe = sd.lege_lerngruppe_an(Lerngruppe(0, jahr.id, "D 9.2", "Deutsch", "klasse", 9, "D"))
+    weitere = [sd.lege_schueler_an(jahr.id, f"Name{i}", "Test", "9.2").id for i in range(32)]
+    sd.fuege_hinzu(gruppe.id, weitere)
+    treffer = suche(sd, jahr, "9.2")
+    assert len(treffer) == 60 and any(t.art == "person" for t in treffer)
+    assert any(t.art == "gruppe" and t.gruppe_id == gruppe.id for t in treffer)

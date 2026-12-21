@@ -87,6 +87,16 @@ gebaut, `../Werkzeugkiste/FORTSCHRITT.md`):
   der Schule), Versionsdatei `version_1_9_0`, Hilfe, Handbuch (Kapitel 9, Bild 46; 52 Seiten), Tests
   `tests/test_ergebnisspiegel.py` (409 Tests grün).
 
+- [x] 38 (21.12.2026, **Version 2.1.0**) Übernahmen aus ChatGPTs „2.0.0“ (lokale Fassung auf Basis 1.9.0, Quellcode
+  `~/Cloud/ChatGPT/Ergebnisse/Programme/Notenverwaltung/Notenverwaltung-2.0.0-Quellcode.zip`, nur gelesen):
+  offene Punkte mit Kategorie-Knöpfen, Textfilter, „Eintrag öffnen“ und Sprung zum ersten fehlenden Wert (Arbeit:
+  erste Lücke, Mündlich: Person + Zeitraum, Noten: Person + Notenart; Klassenfilter wird aufgehoben); F8/Umschalt+F8
+  und Knopf „Nächste Lücke (n)“ im Punkteraster; Schnellsuche mit Suchindex (Name + Klasse/Fach, Arbeiten über Datum
+  und Thema, „nur Personen“ für den Schüler:innen-Bogen); Seitenleiste mit Name, Version, Schnellsuche, Sperren;
+  überarbeitete Farben; Kleinigkeiten (kein doppelter Seitenaufbau, PlainText-Titel, Thema gekürzt, Schülersuche
+  mit Klasse, Dialoge werden freigegeben). Tests von ChatGPT übernommen (416 grün). Handbuch-Texte übernommen,
+  Kapitel 1 und 3 angepasst, alle Bilder neu (52 Seiten).
+
 Entscheidungen Lernwerkstatt (1.7.0):
 | Thema | Entscheidung | Begründung |
 |---|---|---|
@@ -120,6 +130,7 @@ Die Korrekturen sind committet und gepusht (`2fa74f3`), CI unter Linux und Windo
 Abschnitt 6 des Berichts (u. a. Hauptschlüssel beim Passwortwechsel erneuern, Notenschlüssel unter 10 Punkten).
 
 ## Nächster Schritt
+21.12.2026: **Version 2.1.0** (Übernahmen aus ChatGPTs 2.0.0) lokal committet, Linux-Paket in den Ergebnissen (1.9.0 → `_alt/`). Freigabe: `git push origin main`, Tag `v2.1.0` → ein Release mit 1.6.0–2.1.0.
 19.12.2026: **Version 1.9.0** (Ergebnisspiegel) lokal committet, Linux-Paket in den Ergebnissen (1.8.0 → `_alt/`). Kopfbild einmal unter Datei → Angaben für Ausdrucke laden (Datei liegt in `Ergebnisse/Programme/Notenverwaltung/Kopfbild/`). Freigabe: `git push origin main`, Tag `v1.9.0` → ein Release mit 1.6.0–1.9.0.
 19.12.2026: **Version 1.8.0** (Zusatzaufgaben) lokal committet; Linux-Paket gebaut (Selbsttest bestanden) und nach `Ergebnisse/Programme/Notenverwaltung/` gelegt (1.6.0 → `_alt/`). Freigabe durch Sebastian: `git push origin main`, Tag `v1.8.0` setzen und pushen → ein Release mit den Neuerungen aus 1.6.0–1.8.0.
 17.12.2026: **Version 1.7.1** – Projektnote aus dem Bewertungsbogen der Lernwerkstatt (Feld „note“ in `lernwerkstatt-noten-1`, nur Sek I; Dateiformat der Notenverwaltung unverändert, keine Migration). Davor **Version 1.7.0** (Noten aus der Lernwerkstatt) lokal committet. Freigabe wie bei 1.6.0 durch Sebastian
@@ -233,6 +244,7 @@ Bestätigt (15.11.2026, Runde 3): Schnellerfassung ++ = 1 … –– = 5 als Vor
 | Digitale Arbeit einlesen (29.11.2026, noch ohne Version) | Sebastian: Arbeit mit allem für die Rückmeldebögen direkt einlesen; Namen müssen zugeordnet werden können (nicht alle schreiben beide Vornamen, manche keinen Nachnamen). Menü „Neue Arbeit ▾ → Digitale Arbeit importieren …“ (Knopfzeile entlastet, Sebastian 30.11.; öffnet den KI-Dialog gleich mit „Datei öffnen“); Unterreiter „Personen zuordnen“: je Person Auswahl aus der Lerngruppe, vorbelegt mit sicher (Name gleich, weiß) / Vorschlag (ähnlich, gelb: Teilmengen der Vornamen, Namensteilchen, ä↔ae, Bindestrich, nur Vor- oder Nachname, vertauscht – nur bei eindeutigem Treffer unter allen Mitgliedern) / offen (rot); doppelte Wahl gesperrt; Rückfrage bei nicht Zugeordneten; Namenshinweis (Moodle-Name, Name in der Datei, Gruppe). **Migration 13:** `teilnahme.gruppe` (Parallelarbeiten A/B); Rückmeldebogen zeigt bei „Gruppe X: …“-Zeilen im Erwartungshorizont nur die eigene Gruppe und „Gruppe X“ neben der Klasse. **Bei der nächsten Freigabe Versionsdatei erzeugen** (Format geändert). |
 | Zusatzaufgaben (1.8.0) | Sebastian: Summe wie erreicht („58 von 56“, 104 %), auf Bögen einfach als Aufgabe „Z“, auf Rückmeldebogen und Notenabschnitt nur mit Punkten, Kursarbeit-digital mit anpassen. Eigene Entscheidungen: Spaltenkopf „(+4)“ im Raster und in der Punkteliste; leere Zusatzaufgabe ist keine Lücke; Zusatzaufgabe nie „Übungsbedarf“, volle Punkte zählen als Stärke; nur Zusatzaufgaben = Fehler; über 100 % wird die 1+ des Standardschlüssels (ab 105 %) erreichbar – so in `Punkteliste.ods` angelegt; Punkte je Zusatzaufgabe höchstens ihre eigenen Höchstpunkte |
 | Ergebnisspiegel (1.9.0) | Sebastian: Kopf als Bild in der Datenbank (Datei vorbereitet, außerhalb des Repos), eigenes Feld „Name auf Formularen“, laufende Nummer nur zählende Arbeiten, INFO nur Namen. Fach: Informatik → „WP Informatik“; Kurs: Mathe ab Jg. 7 Kursniveau, Informatik „WP Inf“, Mathe 5/6 leer, sonst Niveau bzw. Kursart; Klassen aller Teilnehmenden („9.1 / 9.2 / 9.10“, natürlich sortiert); Mitgeschrieben = Anzahl Noten; INFO = ohne Punkte und Note, am Tag dabei, nicht ausgetreten (Ende nach heute); ø = Mittel der ganzen Noten; Defizite Jg 5–11 ab 5+ (Sek II ≤ 3 P.), Jg 12–13 ab 4- (≤ 4 P.); Schrift immer Calibri (Carlito), Ligaturen aus (sonst fehlt „ft“/„ti“ im PDF-Text); Klassenwahl und Druckschrift beim Formular aus |
+| ChatGPT-2.0.0 (2.1.0) | Übernommen: alle Code-Änderungen an Oberfläche, Suche, offenen Punkten, Design, Hilfe, Tests, `handbuch_bilder.py`. Nicht übernommen: README/Kurzanleitung/Handbuch Kap. 1 ohne Windows und GitHub-Releases, „Über“-Text „Quelltext im beiliegenden Quellpaket“ (GitHub-Link bleibt), `PRUEFBERICHT.md`, Versionsdatei 2.0.0 (Format unverändert bei 16 → keine neue Versionsdatei), eigene FORTSCHRITT-Fassung. Versionsnummer 2.1.0, damit sie sich von ChatGPTs Paket unterscheidet |
 | Repo | Repo `SebastianMG80/notenverwaltung`, seit 12.11.2026 öffentlich (am 18.11. bestätigt: bleibt öffentlich); im Repo `lernspiele-it` per `.gitignore` ausgeschlossen |
 | Artefakt-Speicher (18.11.2026) | Der Artefakt-Speicher zählt auch im öffentlichen Repo gegen das Free-Kontingent (500 MB über den Monat ≈ 335 GB-Stunden); die 30-Tage-Zips (~6 GB) hatten es am 16.11. gesprengt. Jetzt: Zip-Artefakte nur bei Tag `v*` oder Handstart, Aufbewahrung 1 Tag (auch Kompatibilitätsdateien). Release-Zips zählen nicht. Alle 204 alten Artefakte (8,3 GB) hat Sebastian am 18.11. per Befehl gelöscht (Claude darf `gh api -X` wegen der Sperrregel nicht). Wirksam online erst mit dem nächsten Push (Upload-Pause bis 01.12.) |
 

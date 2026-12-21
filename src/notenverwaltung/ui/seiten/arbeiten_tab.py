@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, Signal
-from PySide6.QtGui import QAction, QBrush, QColor, QFont
+from PySide6.QtGui import QAction, QBrush, QColor, QFont, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemDelegate,
     QAbstractItemView,
@@ -85,6 +85,13 @@ class PunkteModell(QAbstractTableModel):
         alle = [e for e in self.ar.ergebnisse(self.arbeit.id) if self.klasse is None or e.mitglied.klasse == self.klasse]
         self.ergebnisse = [e for e in alle if self.alle_zeigen or e.erwartet or e.summe is not None]
         self.statistik = self.ar.aufgaben_statistik(self.arbeit.id, alle)
+
+    def luecken(self) -> list[tuple[int, int]]:
+        """Leere Pflichtfelder der sichtbaren Personen, für die noch Punkte zu erfassen sind."""
+        return [(r, c) for r, e in enumerate(self.ergebnisse)
+                if e.erwartet and not e.status and e.note_manuell is None
+                for c, a in enumerate(self.aufgaben, FESTE_SPALTEN)
+                if not a.zusatz and e.punkte.get(a.id) is None]
 
     def aktualisiere(self) -> None:
         self._ergebnisse_laden()
@@ -400,7 +407,8 @@ class ArbeitenTab(QWidget):
         self.gruppe: Lerngruppe | None = None
 
         self.auswahl = QComboBox()
-        self.auswahl.setMinimumWidth(260)
+        self.auswahl.setMinimumWidth(160)
+        self.auswahl.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.auswahl.currentIndexChanged.connect(self._arbeit_gewaehlt)
         # Knöpfe mit Menü (▾): ein Klick auf den Text löst das Häufigste aus, der Pfeil öffnet das Menü
         self.k_ki = QAction("Mit KI-Vorlage …", self)
@@ -432,11 +440,10 @@ class ArbeitenTab(QWidget):
         self.k_rueckmeldung.clicked.connect(lambda: self._kommentar())
         oben = QHBoxLayout()
         oben.addWidget(QLabel("Arbeit:"))
-        oben.addWidget(self.auswahl)
+        oben.addWidget(self.auswahl, 1)
         oben.addWidget(self.k_bearbeiten)
         oben.addWidget(self.k_drucken)
         oben.addWidget(self.k_rueckmeldung)
-        oben.addStretch(1)
         oben.addWidget(self.k_neu)
 
         self.richtung = QComboBox()
@@ -453,9 +460,11 @@ class ArbeitenTab(QWidget):
         zeile2.addWidget(self.alle)
         zeile2.addSpacing(12)
         zeile2.addWidget(self.fortschritt)
-        zeile2.addStretch(1)
         self.info = QLabel(objectName="leise")
-        zeile2.addWidget(self.info)
+        self.info.setMinimumWidth(0)
+        self.info.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.info.setTextFormat(Qt.TextFormat.PlainText)
+        zeile2.addWidget(self.info, 1)
 
         self.modell: PunkteModell | None = None
         self.raster = PunkteRaster()
@@ -481,6 +490,15 @@ class ArbeitenTab(QWidget):
         rechts = QWidget()
         rl = QVBoxLayout(rechts)
         rl.setContentsMargins(8, 0, 0, 0)
+        self.k_luecke = QPushButton()
+        self.k_luecke.setToolTip("F8 springt zur nächsten Lücke, Umschalt+F8 zur vorherigen. "
+                                 "Zusatzaufgaben und festgesetzte Noten werden übersprungen.")
+        self.k_luecke.clicked.connect(self.luecke)
+        for taste, rueckwaerts in (("F8", False), ("Shift+F8", True)):
+            kurz = QShortcut(taste, self)
+            kurz.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            kurz.activated.connect(lambda r=rueckwaerts: self.luecke(r))
+        rl.addWidget(self.k_luecke)
         rl.addWidget(QLabel("<b>Notenspiegel</b>"))
         rl.addWidget(self.spiegel, 1)
         rl.addWidget(self.zusammenfassung)
@@ -525,6 +543,7 @@ class ArbeitenTab(QWidget):
             self.ar = Arbeiten(sd.v)
             self.modell = PunkteModell(self.ar)
             self.modell.fehler.connect(lambda t: self.meldung.setze(t, "fehler"))
+            self.modell.neu_berechnet.connect(self._luecken_zaehlen)
             self.modell.neu_berechnet.connect(self._spiegel)
             self.modell.neu_berechnet.connect(self._fortschritt)
             self.raster.setModel(self.modell)
@@ -555,12 +574,23 @@ class ArbeitenTab(QWidget):
         self.leer.setVisible(not da)
         self._teiler.setVisible(da)
         self.meldung.setze("")
+        self.info.clear()
+        self.info.setToolTip("")
         self.modell.lade(a)
         if da:
             halbjahr = self.jahr.halbjahr(a.datum)
-            self.info.setText(f"{halbjahr}. Halbjahr" + (f" · {a.thema}" if a.thema else ""))
+            self.info.setToolTip(f"{halbjahr}. Halbjahr" + (f" · {a.thema}" if a.thema else ""))
+            self._thema_kuerzen()
             erste = self.modell.index(0, FESTE_SPALTEN)
             self.raster.setCurrentIndex(erste)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._thema_kuerzen()
+
+    def _thema_kuerzen(self) -> None:
+        self.info.setText(self.info.fontMetrics().elidedText(
+            self.info.toolTip(), Qt.TextElideMode.ElideRight, max(0, self.info.width() - 3)))
 
     def _richtung(self, *_) -> None:
         self.raster.nach_rechts = self.richtung.currentData()
@@ -580,6 +610,41 @@ class ArbeitenTab(QWidget):
             self.raster.setCurrentIndex(index)
             self.raster.scrollTo(index)
             self.raster.setFocus()
+
+    def _luecken_zaehlen(self) -> None:
+        n = len(self.modell.luecken())
+        self.k_luecke.setText(f"Nächste Lücke ({n})   F8" if n else "Keine Lücken")
+        self.k_luecke.setEnabled(n > 0)
+
+    def luecke(self, rueckwaerts: bool = False, *, erste: bool = False) -> None:
+        """Wie die gewählte Enter-Richtung, am Ende wieder zum Anfang."""
+        if not self.modell or not self.modell.arbeit:
+            return
+        if self.raster.state() == QAbstractItemView.State.EditingState:
+            self.raster.setFocus()  # Qt schließt den Editor und übernimmt die Eingabe
+            if self.meldung.text():
+                return
+        felder = self.modell.luecken()
+        if not felder:
+            return
+
+        def reihenfolge(feld):
+            return feld if self.raster.nach_rechts else feld[::-1]
+
+        felder.sort(key=reihenfolge, reverse=rueckwaerts)
+        index = self.raster.currentIndex()
+        aktuell = reihenfolge((index.row(), index.column()))
+        ziel = felder[0]
+        if not erste and index.isValid():
+            for feld in felder:
+                wert = reihenfolge(feld)
+                if (wert < aktuell if rueckwaerts else wert > aktuell):
+                    ziel = feld
+                    break
+        index = self.modell.index(*ziel)
+        self.raster.setCurrentIndex(index)
+        self.raster.scrollTo(index)
+        self.raster.setFocus()
 
     def _fortschritt(self, *_) -> None:
         """„Aufgabe 3a: 17 von 28 eingetragen“ – hilft beim aufgabenweisen Korrigieren."""

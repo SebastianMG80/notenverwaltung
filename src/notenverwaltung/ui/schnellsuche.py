@@ -33,62 +33,100 @@ class Treffer:
     arbeit_id: int | None = None
 
 
+class Suchindex:
+    """Lokaler Schnappschuss für einen Dialog. Tippen löst keine weiteren SQL-Abfragen aus."""
+
+    def __init__(self, sd: Stammdaten, jahr: Schuljahr):
+        self.personen = []
+        self.gruppen = []
+        self.arbeiten = []
+        mitgliedschaften = {}
+        ar = Arbeiten(sd.v)
+        for g in sd.lerngruppen(jahr.id):
+            gruppe = _norm(f"{g.bezeichnung} {g.fach}")
+            self.gruppen.append((gruppe, Treffer("gruppe", f"Lerngruppe {g.bezeichnung} ({g.fach})", None, g.id)))
+            for m in sd.mitglieder(g.id):
+                sid = m.schueler.id
+                ziel = Treffer("person_gruppe", f"      → {g.bezeichnung} ({g.fach})", sid, g.id)
+                mitgliedschaften.setdefault(sid, []).append((gruppe, ziel))
+            if g.schriftlich:
+                for a in ar.arbeiten(g.id):
+                    text = f"„{a.titel}“ vom {a.datum:%d.%m.%Y} · {g.bezeichnung}"
+                    self.arbeiten.append((_norm(f"{a.titel} {a.thema} {a.datum:%d.%m.%Y}"), gruppe,
+                                          Treffer("arbeit", text, None, g.id, a.id)))
+        for e in sd.schueler_im_jahr(jahr.id):
+            s = e.schueler
+            text = f"{s.nachname}, {s.vorname} · {e.klasse}"
+            self.personen.append((_norm(text), Treffer("person", text, s.id), mitgliedschaften.get(s.id, [])))
+
+    def suche(self, begriff: str, nur_personen: bool = False) -> list[Treffer]:
+        worte = _norm(begriff).replace(",", " ").split()
+        if not worte:
+            return []
+        treffer = []
+        for name, person, gruppen in self.personen:
+            rest = [w for w in worte if w not in name]
+            if len(rest) == len(worte):
+                continue
+            passend = [ziel for g, ziel in gruppen if all(w in g for w in rest)]
+            if not rest or passend:
+                treffer.append(person)
+                if not nur_personen:
+                    treffer.extend(passend)
+        if nur_personen:
+            return treffer
+        # Eine ganze Klasse kann schon allein die 60 sichtbaren Zeilen belegen.
+        # Passende Gruppen und Arbeiten müssen trotzdem direkt erreichbar bleiben.
+        weitere = [ziel for g, ziel in self.gruppen if all(w in g for w in worte)]
+        for arbeit, g, ziel in self.arbeiten:
+            if any(w in arbeit for w in worte) and all(w in arbeit or w in g for w in worte):
+                weitere.append(ziel)
+        if len(treffer) + len(weitere) > MAX_TREFFER:
+            vorn = min(len(weitere), MAX_TREFFER // 2)
+            return weitere[:vorn] + treffer + weitere[vorn:]
+        return treffer + weitere
+
+
 def suche(sd: Stammdaten, jahr: Schuljahr, begriff: str) -> list[Treffer]:
-    worte = [_norm(w) for w in begriff.split() if w.strip()]
-    if not worte:
-        return []
-
-    def passt(*felder: str) -> bool:
-        gesamt = _norm(" ".join(felder))
-        return all(w in gesamt for w in worte)
-
-    treffer: list[Treffer] = []
-    gruppen = sd.lerngruppen(jahr.id)
-    for e in sd.schueler_im_jahr(jahr.id):
-        s = e.schueler
-        if not passt(s.vorname, s.nachname):
-            continue
-        treffer.append(Treffer("person", f"{s.nachname}, {s.vorname} · {e.klasse}", s.id))
-        for g in sd.lerngruppen_von(s.id, jahr.id):
-            treffer.append(Treffer("person_gruppe", f"      → {g.bezeichnung} ({g.fach})", s.id, g.id))
-    for g in gruppen:
-        if passt(g.bezeichnung, g.fach):
-            treffer.append(Treffer("gruppe", f"Lerngruppe {g.bezeichnung} ({g.fach})", None, g.id))
-    ar = Arbeiten(sd.v)
-    for g in gruppen:
-        if not g.schriftlich:
-            continue
-        for a in ar.arbeiten(g.id):
-            if passt(a.titel, a.thema):
-                treffer.append(Treffer("arbeit", f"„{a.titel}“ vom {a.datum:%d.%m.%Y} · {g.bezeichnung}", None, g.id,
-                                       a.id))
-    return treffer[:MAX_TREFFER]
+    return Suchindex(sd, jahr).suche(begriff)[:MAX_TREFFER] if begriff.strip() else []
 
 
 class SchnellsucheDialog(QDialog):
-    def __init__(self, sd: Stammdaten, jahr: Schuljahr, parent: QWidget | None = None) -> None:
+    def __init__(self, sd: Stammdaten, jahr: Schuljahr, parent: QWidget | None = None, *, nur_personen=False) -> None:
         super().__init__(parent)
         self.sd, self.jahr = sd, jahr
+        self.index = Suchindex(sd, jahr)
+        self.nur_personen = nur_personen
         self.gewaehlt: Treffer | None = None
         self.setWindowTitle("Schnellsuche")
         self.resize(560, 460)
         self.feld = QLineEdit()
-        self.feld.setPlaceholderText("Name, Lerngruppe oder Arbeit …")
+        self.feld.setPlaceholderText("Name oder Klasse …" if nur_personen else "Name, Klasse, Fach oder Arbeit …")
+        self.feld.setAccessibleName("Schnellsuche")
         self.feld.setClearButtonEnabled(True)
         self.feld.textChanged.connect(self._suchen)
         self.feld.installEventFilter(self)
         self.liste = QListWidget()
         self.liste.itemActivated.connect(self._oeffnen)
         self.hinweis = QLabel(f"Schuljahr {jahr.bezeichnung} · ↑ ↓ wählen, Enter öffnet", objectName="leise")
+        self.hinweis.setTextFormat(Qt.TextFormat.PlainText)
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(18, 18, 18, 16)
+        lay.addWidget(QLabel("Person wählen" if nur_personen else "Schnellsuche", objectName="abschnitt"))
         lay.addWidget(self.feld)
         lay.addWidget(self.liste, 1)
         lay.addWidget(self.hinweis)
+        self._suchen("")
         self.feld.setFocus()
 
     def _suchen(self, text: str) -> None:
         self.liste.clear()
-        for t in suche(self.sd, self.jahr, text):
+        treffer = self.index.suche(text, self.nur_personen)
+        zahl = len(treffer)
+        stand = f"{zahl} Treffer" if zahl <= MAX_TREFFER else f"Erste {MAX_TREFFER} von {zahl} · Suche eingrenzen"
+        self.hinweis.setText(f"{stand}   ·   ↑ ↓ wählen, Enter öffnet" if text.strip()
+                            else f"Schuljahr {self.jahr.bezeichnung} · Mehrere Wörter kombinieren, z. B. „Müller 9a“")
+        for t in treffer[:MAX_TREFFER]:
             item = QListWidgetItem(t.text)
             item.setData(Qt.ItemDataRole.UserRole, t)
             if t.art == "person":

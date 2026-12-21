@@ -27,29 +27,29 @@ class Farben:
 
 DESIGNS: dict[str, Farben] = {
     "dunkel": Farben(
-        hintergrund="#1d2126",
-        flaeche="#252a30",
-        flaeche_hoch="#2e343b",
-        rand="#3a4149",
-        text="#e4e7eb",
-        text_leise="#9aa3ad",
-        akzent="#5fb3a8",
-        akzent_text="#10201e",
-        auswahl="#35554f",
-        warnung="#e0b25a",
-        fehler="#e57373",
+        hintergrund="#111b29",
+        flaeche="#192636",
+        flaeche_hoch="#203144",
+        rand="#35485b",
+        text="#ecf2fa",
+        text_leise="#adc0d1",
+        akzent="#5dd9bb",
+        akzent_text="#082f32",
+        auswahl="#214b50",
+        warnung="#ffc166",
+        fehler="#ff9086",
     ),
     "hell": Farben(
-        hintergrund="#f3f4f6",
+        hintergrund="#f3f6fa",
         flaeche="#ffffff",
-        flaeche_hoch="#eceef1",
-        rand="#cfd4da",
-        text="#1f2429",
-        text_leise="#5d6670",
-        akzent="#2f7f75",
+        flaeche_hoch="#f1f5f9",
+        rand="#ced9e4",
+        text="#162d44",
+        text_leise="#50657a",
+        akzent="#006e63",
         akzent_text="#ffffff",
-        auswahl="#cde6e2",
-        warnung="#9a6700",
+        auswahl="#d6f1eb",
+        warnung="#945006",
         fehler="#b3261e",
     ),
 }
@@ -92,7 +92,22 @@ def _stylesheet(f: Farben) -> str:
     QStatusBar {{ background: {f.hintergrund}; color: {f.text_leise}; }}
     QSplitter::handle {{ background: {f.rand}; }}
     #navigation {{ background: {f.flaeche}; border: none; }}
-    #navigation::item {{ padding: 4px 6px; }}
+    #seitenleiste {{ background: {f.flaeche}; }}
+    #marke {{ color: {f.akzent}; font-weight: 700; font-size: 13pt; }}
+    #abschnitt {{ font-size: 13pt; font-weight: 600; color: {f.text}; }}
+    #navigation::item {{ padding: 8px 4px; }}
+    #navigation::item:hover, QListWidget#aufgaben::item:hover {{ background: {f.flaeche_hoch}; }}
+    QListWidget#aufgaben {{ border-radius: 8px; padding: 4px; }}
+    QListWidget#aufgaben::item {{ padding: 11px 8px; border-bottom: 1px solid {f.flaeche_hoch}; }}
+    QListWidget#aufgaben::item:selected {{ background: {f.auswahl}; color: {f.text}; border-radius: 5px; }}
+    QPushButton#kategorie {{ background: {f.flaeche}; border: 1px solid {f.rand};
+        border-radius: 8px; padding: 10px 4px; font-weight: 600; }}
+    QPushButton#kategorie:hover {{ border-color: {f.akzent}; }}
+    QPushButton#kategorie:checked {{ background: {f.akzent}; color: {f.akzent_text}; border-color: {f.akzent}; }}
+    QPushButton:focus, QToolButton:focus, QListWidget:focus {{ border-color: {f.akzent}; }}
+    QMenuBar::item {{ padding: 5px 9px; }}
+    QMenu::item {{ padding: 6px 26px; }}
+    #navigation::branch:selected {{ background: {f.auswahl}; }}
     #navigation::item:selected {{ background: {f.auswahl}; color: {f.text}; }}
     #karte {{ background: {f.flaeche}; border: 1px solid {f.rand}; border-radius: 10px; }}
     #titel {{ font-size: 20pt; font-weight: 600; color: {f.text}; }}
@@ -125,15 +140,17 @@ def _stylesheet(f: Farben) -> str:
     QGroupBox {{ border: 1px solid {f.rand}; border-radius: 6px; margin-top: 10px; padding-top: 8px; }}
     QGroupBox::title {{ subcontrol-origin: margin; left: 10px; padding: 0 4px; }}
     QTabWidget::pane {{ border: 1px solid {f.rand}; border-radius: 5px; }}
-    QTabBar::tab {{ background: {f.flaeche_hoch}; color: {f.text_leise}; padding: 6px 14px; border: 1px solid {f.rand};
+    QTabBar::tab {{ background: {f.flaeche_hoch}; color: {f.text_leise}; padding: 7px 10px; border: 1px solid {f.rand};
                     border-bottom: none; border-top-left-radius: 5px; border-top-right-radius: 5px; }}
-    QTabBar::tab:selected {{ background: {f.flaeche}; color: {f.text}; }}
+    QTabBar::tab:hover {{ color: {f.akzent}; }}
+    QTabBar::tab:selected {{ background: {f.flaeche}; color: {f.akzent}; border-top: 3px solid {f.akzent}; }}
     QToolBar {{ background: {f.hintergrund}; border: none; spacing: 4px; }}
     QPushButton {{
         background: {f.flaeche_hoch}; color: {f.text}; border: 1px solid {f.rand};
         border-radius: 6px; padding: 6px 14px;
     }}
     QPushButton:hover {{ border-color: {f.akzent}; }}
+    QPushButton#primaer:hover, QToolButton#menue_primaer:hover {{ border-color: {f.text}; }}
     QPushButton#primaer {{ background: {f.akzent}; color: {f.akzent_text}; border-color: {f.akzent}; }}
     QPushButton:checked {{ background: {f.akzent}; color: {f.akzent_text}; border-color: {f.akzent}; }}
     QPushButton#link {{ background: transparent; border: none; color: {f.akzent}; padding: 2px 4px; }}

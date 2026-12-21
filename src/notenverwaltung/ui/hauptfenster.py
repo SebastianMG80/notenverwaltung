@@ -137,7 +137,7 @@ class Willkommen(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
-        karte, innen = _karte("Willkommen")
+        karte, innen = _karte(f"{APP_NAME} {__version__}")
         text = QLabel("Noch ist keine Datenbank geöffnet.\n"
                       "Lege eine neue Datenbank an oder öffne eine vorhandene.", objectName="leise")
         text.setWordWrap(True)
@@ -205,7 +205,8 @@ class Hauptfenster(QMainWindow):
 
         self.navigation = QTreeWidget(objectName="navigation")
         self.navigation.setHeaderHidden(True)
-        self.navigation.setMinimumWidth(200)
+        self.navigation.setMinimumWidth(180)
+        self.navigation.setIndentation(14)
 
         self.willkommen = Willkommen()
         self.willkommen.neu.clicked.connect(self.neue_datenbank)
@@ -229,7 +230,20 @@ class Hauptfenster(QMainWindow):
 
         teiler = QSplitter(Qt.Orientation.Horizontal)
         teiler.setHandleWidth(1)
-        teiler.addWidget(self.navigation)
+        self.leiste = QFrame(objectName="seitenleiste")
+        links = QVBoxLayout(self.leiste)
+        links.setContentsMargins(10, 16, 10, 12)
+        links.addWidget(QLabel(APP_NAME, objectName="marke"))
+        links.addWidget(QLabel(f"Version {__version__}   ·   Offline", objectName="leise"))
+        links.addSpacing(12)
+        links.addWidget(self.navigation, 1)
+        self.suche_links = QPushButton("Schnellsuche    Strg+F")
+        self.suche_links.clicked.connect(self.schnellsuche)
+        links.addWidget(self.suche_links)
+        self.sperren_links = QPushButton("Jetzt sperren")
+        self.sperren_links.clicked.connect(lambda: self.a_sperren.trigger())
+        links.addWidget(self.sperren_links)
+        teiler.addWidget(self.leiste)
         teiler.addWidget(self.stapel)
         teiler.setStretchFactor(1, 1)
         teiler.setSizes([240, 760])
@@ -369,6 +383,8 @@ class Hauptfenster(QMainWindow):
                   self.a_schluesseldatei, self.a_sicherungen, self.a_rueckgaengig, self.a_wiederholen,
                   self.a_textbausteine, self.a_raster, self.a_sperren, self.a_zweiter_ort):
             a.setEnabled(offen)
+        self.leiste.setVisible(offen)
+        self.suche_links.setEnabled(offen and self.jahr is not None)
         self.m_schuljahr.setEnabled(offen)
         self.a_angaben.setEnabled(offen)
         self.a_neue_lerngruppe.setEnabled(offen and self.jahr is not None)
@@ -591,6 +607,12 @@ class Hauptfenster(QMainWindow):
             seite.arbeiten.zeige(self.sd, self.jahr, seite.gruppe, arbeit_id)
         if schueler_id is not None:
             seite.markiere_person(schueler_id)
+            if seite.aktuelle_person() != schueler_id and seite.klasse_wahl.currentIndex() > 0:
+                seite.klasse_wahl.setCurrentIndex(0)
+                seite.markiere_person(schueler_id)
+            if seite.aktuelle_person() != schueler_id:
+                seite.reiter.setCurrentWidget(seite.mitglieder)
+                seite.markiere_person(schueler_id)
 
     def schnellsuche(self) -> None:
         if self.db is None or self.jahr is None:
@@ -598,6 +620,7 @@ class Hauptfenster(QMainWindow):
         from notenverwaltung.ui.schnellsuche import SchnellsucheDialog
 
         d = SchnellsucheDialog(self.sd, self.jahr, self)
+        d.finished.connect(d.deleteLater)
         if not d.exec() or d.gewaehlt is None:
             return
         t = d.gewaehlt
@@ -620,7 +643,8 @@ class Hauptfenster(QMainWindow):
         if sid is None:
             from notenverwaltung.ui.schnellsuche import SchnellsucheDialog
 
-            d = SchnellsucheDialog(self.sd, self.jahr, self)
+            d = SchnellsucheDialog(self.sd, self.jahr, self, nur_personen=True)
+            d.finished.connect(d.deleteLater)
             d.setWindowTitle("Schüler:innen-Bogen – Person wählen")
             if not d.exec() or d.gewaehlt is None or d.gewaehlt.schueler_id is None:
                 return
@@ -641,6 +665,15 @@ class Hauptfenster(QMainWindow):
             self.nachschreibliste()
         elif p.gruppe_id is not None:
             self.oeffne_gruppe(p.gruppe_id, p.reiter, p.arbeit_id)
+            seite = self.seite_gruppe
+            # Ein offener Punkt gilt für die gesamte Gruppe, auch nach einem Klassenfilter.
+            seite.klasse_wahl.setCurrentIndex(0)
+            if p.art == "arbeit":
+                seite.arbeiten.luecke(erste=True)
+            elif p.art == "muendlich":
+                seite.muendlich.markiere_person(p.schueler_id, p.zeitraum_id)
+            elif p.art == "zeugnis":
+                seite.noten.markiere_note(p.schueler_id, p.notenart)
 
     # ---- Sperre und zweiter Sicherungsort -----------------------------------------------------
     def sperre_pruefen(self) -> None:
@@ -735,7 +768,7 @@ class Hauptfenster(QMainWindow):
     def _ansicht_wiederherstellen(self, ansicht: list) -> None:
         for t, zeile, spalte, v, h in ansicht:
             m = t.model()
-            if m is not None and 0 <= zeile < m.rowCount() and 0 <= spalte < m.columnCount():
+            if m is not None and m.hasIndex(zeile, spalte):
                 t.setCurrentIndex(m.index(zeile, spalte))
             t.verticalScrollBar().setValue(v)
             t.horizontalScrollBar().setValue(h)
@@ -842,8 +875,8 @@ class Hauptfenster(QMainWindow):
             for item in [oben] + [oben.child(j) for j in range(oben.childCount())]:
                 if item.data(0, Qt.ItemDataRole.UserRole) == ziel:
                     gefunden = item
-        self.navigation.blockSignals(False)
         self.navigation.setCurrentItem(gefunden or self.navigation.topLevelItem(0))
+        self.navigation.blockSignals(False)
         self._navigation_gewaehlt(self.navigation.currentItem())
 
     def _navigation_gewaehlt(self, item, *_) -> None:
@@ -986,6 +1019,7 @@ class Hauptfenster(QMainWindow):
     def setze_design(self, name: str) -> None:
         setze_design_name(name)
         wende_design_an(QApplication.instance(), name)
+        self.seite_jahr._anzeigen()
 
     def _ueber(self) -> None:
         QMessageBox.about(

@@ -7,6 +7,7 @@ from datetime import date
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QComboBox,
     QHBoxLayout,
     QLabel,
@@ -21,6 +22,7 @@ from PySide6.QtWidgets import (
 
 from notenverwaltung.modell.stammdaten import SORTIERUNGEN, Lerngruppe, Schuljahr, Stammdaten
 from notenverwaltung.ui.bausteine import Tabelle, aktuelle_farben, frage, info
+from notenverwaltung.ui.schnellsuche import _norm
 from notenverwaltung.ui.stammdaten_dialoge import (
     AbgangDialog,
     LerngruppeDialog,
@@ -44,8 +46,10 @@ class Seite(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.titel = QLabel(objectName="titel")
+        self.titel.setTextFormat(Qt.TextFormat.PlainText)
         self.unterzeile = QLabel(objectName="leise")
         self.unterzeile.setWordWrap(True)
+        self.unterzeile.setTextFormat(Qt.TextFormat.PlainText)
         self.leiste = QHBoxLayout()
         self.lay = QVBoxLayout(self)
         self.lay.setContentsMargins(24, 20, 24, 16)
@@ -79,42 +83,109 @@ class SchuljahrSeite(Seite):
         self.knopf("Bearbeiten …", self._bearbeiten, self.kopf_knoepfe)
         self.angaben = QLabel()
         self.angaben.setWordWrap(True)
-        self.lay.addWidget(self.angaben)
-        self.leiste.addStretch(1)
-        self.lay.addSpacing(16)
-        self.offen_titel = QLabel("<b>Offene Punkte</b>")
-        self.offen = QListWidget()
+        self.leiste.addWidget(self.angaben, 1)
+        self.lay.addSpacing(10)
+        self._punkte = []
+        self._arten = {"": "Alle", "dringend": "Dringend", "arbeit": "Arbeiten",
+                       "muendlich": "Mündlich", "zeugnis": "Noten", "nachschreiben": "Nachschreiben"}
+        self.filtergruppe = QButtonGroup(self)
+        self.filter = {}
+        karten = QHBoxLayout()
+        for art, name in self._arten.items():
+            knopf = QPushButton(objectName="kategorie")
+            knopf.setCheckable(True)
+            knopf.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.filtergruppe.addButton(knopf)
+            self.filter[art] = knopf
+            knopf.clicked.connect(self._anzeigen)
+            karten.addWidget(knopf, 1)
+        self.filter[""].setChecked(True)
+        self.filter["nachschreiben"].setToolTip("Die Nachschreibliste zählt als ein offener Punkt.")
+        self.filter["dringend"].setToolTip("Quartals- und Halbjahresnoten bis in sieben Tagen oder überfällig")
+        self.lay.addLayout(karten)
+        self.lay.addSpacing(10)
+        self.offen_titel = QLabel(objectName="abschnitt")
+        self.filtertext = QLineEdit()
+        self.filtertext.setClearButtonEnabled(True)
+        self.filtertext.setMaximumWidth(320)
+        self.filtertext.setPlaceholderText("Liste filtern …")
+        self.filtertext.setAccessibleName("Offene Punkte filtern")
+        self.filtertext.textChanged.connect(self._anzeigen)
+        self.filtertext.returnPressed.connect(self._oeffnen)
+        self.reset = QPushButton("Zurücksetzen", objectName="link")
+        self.reset.clicked.connect(self._zuruecksetzen)
+        leiste = QHBoxLayout()
+        leiste.addWidget(self.offen_titel)
+        leiste.addStretch()
+        leiste.addWidget(self.reset)
+        leiste.addWidget(self.filtertext)
+        self.lay.addLayout(leiste)
+        self.offen = QListWidget(objectName="aufgaben")
         self.offen.setWordWrap(True)
+        self.offen.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.offen.setResizeMode(QListWidget.ResizeMode.Adjust)
+        self.offen.setAccessibleName("Offene Punkte")
         self.offen.itemActivated.connect(self._offen_gewaehlt)
-        self.offen.itemDoubleClicked.connect(self._offen_gewaehlt)
-        self.offen_hinweis = QLabel("Doppelklick oder Enter springt zur Stelle. Quartals- und Halbjahresnoten "
-                                    "erscheinen drei Wochen vor dem Ende des Zeitraums.", objectName="leise")
-        self.offen_hinweis.setWordWrap(True)
-        self.lay.addWidget(self.offen_titel)
         self.lay.addWidget(self.offen, 1)
-        self.lay.addWidget(self.offen_hinweis)
+        unten = QHBoxLayout()
+        self.offen_hinweis = QLabel("Enter öffnet den Eintrag. Quartals- und Halbjahresnoten erscheinen "
+                                    "drei Wochen vor dem Stichtag.", objectName="leise")
+        self.offen_hinweis.setWordWrap(True)
+        unten.addWidget(self.offen_hinweis, 1)
+        self.oeffnen = QPushButton("Eintrag öffnen", objectName="primaer")
+        self.oeffnen.clicked.connect(self._oeffnen)
+        unten.addWidget(self.oeffnen)
+        self.lay.addLayout(unten)
 
     def zeige(self, sd: Stammdaten, jahr: Schuljahr) -> None:
+        wechsel = self.sd is not sd or not self.jahr or self.jahr.id != jahr.id
         self.sd, self.jahr = sd, jahr
+        if wechsel:
+            self.filter[""].setChecked(True)
+            self.filtertext.clear()
         self.titel.setText(f"Schuljahr {jahr.bezeichnung}")
         self.unterzeile.setText(f"{jahr.beginn:%d.%m.%Y} bis {jahr.ende:%d.%m.%Y} · "
                                 f"2. Halbjahr ab {jahr.halbjahreswechsel:%d.%m.%Y}")
         schueler = sd.schueler_im_jahr(jahr.id)
         gruppen = sd.lerngruppen(jahr.id)
-        zeilen = [f"<b>{len(schueler)}</b> Schüler:innen in <b>{len(sd.klassen(jahr.id))}</b> Klassen",
-                  f"<b>{len(gruppen)}</b> Lerngruppen"]
+        klassen = sd.klassen(jahr.id)
+        text = (f"<b>{len(schueler)}</b> Schüler:innen  ·  <b>{len(klassen)}</b> "
+                f"{'Klasse' if len(klassen) == 1 else 'Klassen'}  ·  <b>{len(gruppen)}</b> "
+                f"{'Lerngruppe' if len(gruppen) == 1 else 'Lerngruppen'}")
         if not schueler:
-            zeilen.append("<br>Als Nächstes: Schüler:innen anlegen (links „Schüler:innen“), danach Lerngruppen.")
+            text += "<br>Lege unter „Schüler:innen“ die ersten Personen an oder importiere eine Klassenliste."
         elif not gruppen:
-            zeilen.append("<br>Als Nächstes: Lerngruppen anlegen (Datei-Menü oder links „Neue Lerngruppe …“).")
-        self.angaben.setText("<br>".join(zeilen))
+            text += "<br>Lege links mit „Neue Lerngruppe …“ die erste Klasse oder den ersten Kurs an."
+        self.angaben.setText(text)
         self.offene_punkte_laden()
 
     def offene_punkte_laden(self, heute: date | None = None) -> None:
         from notenverwaltung.modell.offen import offene_punkte
 
+        self._punkte = offene_punkte(self.sd.v, self.jahr, heute) if self.sd and self.jahr else []
+        for art, name in self._arten.items():
+            zahl = sum(self._passt(p, art) for p in self._punkte)
+            self.filter[art].setText(f"{zahl}\n{name}")
+        self._anzeigen()
+
+    @staticmethod
+    def _passt(p, art: str) -> bool:
+        return p.dringend if art == "dringend" else not art or p.art == art
+
+    def _zuruecksetzen(self) -> None:
+        self.filter[""].setChecked(True)
+        self.filtertext.blockSignals(True)
+        self.filtertext.clear()
+        self.filtertext.blockSignals(False)
+        self._anzeigen()
+
+    def _anzeigen(self, *_) -> None:
+        art = next(k for k, knopf in self.filter.items() if knopf.isChecked())
+        worte = _norm(self.filtertext.text()).split()
+        punkte = [p for p in self._punkte if self._passt(p, art) and all(w in _norm(p.text) for w in worte)]
+        self.reset.setVisible(bool(art or worte))
+        self.oeffnen.setEnabled(bool(punkte))
         self.offen.clear()
-        punkte = offene_punkte(self.sd.v, self.jahr, heute) if self.sd and self.jahr else []
         f = aktuelle_farben()
         for p in punkte:
             item = QListWidgetItem(("⚠ " if p.dringend else "• ") + p.text)
@@ -122,11 +193,18 @@ class SchuljahrSeite(Seite):
             if p.dringend:
                 item.setForeground(QColor(f.warnung))
             self.offen.addItem(item)
-        if not punkte:
-            item = QListWidgetItem("✓ Nichts offen.")
+        if punkte:
+            self.offen.setCurrentRow(0)
+        else:
+            item = QListWidgetItem("Keine Treffer. Setze die Filter zurück." if self._punkte else "✓ Nichts offen.")
             item.setFlags(Qt.ItemFlag.NoItemFlags)
             self.offen.addItem(item)
-        self.offen_titel.setText(f"<b>Offene Punkte</b> ({len(punkte)})" if punkte else "<b>Offene Punkte</b>")
+        zahl = f"{len(punkte)} von {len(self._punkte)}" if art or worte else str(len(punkte))
+        self.offen_titel.setText(f"Offene Punkte ({zahl})")
+
+    def _oeffnen(self) -> None:
+        if self.offen.currentItem() is not None:
+            self._offen_gewaehlt(self.offen.currentItem())
 
     def _offen_gewaehlt(self, item: QListWidgetItem) -> None:
         p = item.data(Qt.ItemDataRole.UserRole)
@@ -149,7 +227,8 @@ class SchuelerSeite(Seite):
         self.filter_klasse = QComboBox()
         self.filter_klasse.setMinimumWidth(130)
         self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Name suchen …")
+        self.suche.setPlaceholderText("Name oder Klasse …")
+        self.suche.setClearButtonEnabled(True)
         self.leiste.addWidget(self.filter_klasse)
         self.leiste.addWidget(self.suche, 1)
         self.knopf("Neu …", self.neu, primaer=True)
@@ -183,9 +262,9 @@ class SchuelerSeite(Seite):
         if not self.sd:
             return
         alle = self.sd.schueler_im_jahr(self.jahr.id, self.filter_klasse.currentData())
-        text = self.suche.text().strip().lower()
-        self._eintraege = [e for e in alle
-                           if not text or text in f"{e.schueler.nachname} {e.schueler.vorname}".lower()]
+        worte = _norm(self.suche.text()).split()
+        self._eintraege = [e for e in alle if all(
+            w in _norm(f"{e.schueler.nachname} {e.schueler.vorname} {e.klasse}") for w in worte)]
         stichtag = _stichtag(self.jahr)
         zeilen, gedimmt = [], []
         for e in self._eintraege:
@@ -465,10 +544,11 @@ class LerngruppeSeite(Seite):
         self.lay.addWidget(self.reiter, 1)
 
     def zeige(self, sd: Stammdaten, jahr: Schuljahr, gruppe: Lerngruppe) -> None:
+        andere_db = self.sd is not sd
         self.sd, self.jahr = sd, jahr
         self.titel.setText(gruppe.bezeichnung)
         self.unterzeile.setText(f"{gruppe.beschreibung} · Schuljahr {jahr.bezeichnung}")
-        neu = self.gruppe is None or self.gruppe.id != gruppe.id
+        neu = self.gruppe is None or self.gruppe.id != gruppe.id or andere_db
         self.gruppe = gruppe
         self.reiter.setTabVisible(self.reiter.indexOf(self.arbeiten), gruppe.schriftlich)
         self._klassen_fuellen(neu)

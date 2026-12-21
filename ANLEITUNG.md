@@ -1,4 +1,4 @@
-# Notenverwaltung – Kurzanleitung (Stand 1.9.0)
+# Notenverwaltung – Kurzanleitung (Stand 2.1.0)
 
 Ausführlich mit Bildern: das **Handbuch** (`handbuch/Handbuch.pdf`, liegt jedem Release bei).
 
@@ -16,6 +16,15 @@ Ausführlich mit Bildern: das **Handbuch** (`handbuch/Handbuch.pdf`, liegt jedem
 Beide Fassungen öffnen dieselben `.nvdb`-Dateien. Neue Versionen öffnen auch alle älteren Dateien und stellen sie
 um; vorher bleibt die alte Datei im Ordner `<Name>-Sicherungen` erhalten („…_vor-Umstellung-…“). Eine umgestellte
 Datei lässt sich mit älteren Programmversionen nicht mehr öffnen.
+
+## Neu in 2.1.0
+
+- **Schuljahr:** offene Punkte mit Zahlen je Kategorie (dringend, Arbeiten, mündlich, Noten, Nachschreiben) und
+  Textfilter; **Enter** bzw. „Eintrag öffnen“ springt zum ersten fehlenden Wert oder zur Nachschreibliste.
+- **F8** und **Umschalt+F8** springen im Punkteraster zwischen den Lücken der sichtbaren Klasse.
+- **Strg+F** kombiniert Namen mit Klassen und Fächern; Arbeiten findest du auch über Datum und Thema.
+- Links stehen **Schnellsuche** und **Jetzt sperren**; helles und dunkles Design sind überarbeitet
+  (Ansicht → Design).
 
 **Hilfe im Programm:** F1 öffnet überall die Seite zur aktuellen Ansicht; Menü Hilfe → Inhalt, Tastenkürzel,
 Häufige Fragen. Die Hilfe ist im Programm enthalten und funktioniert ohne Internet.

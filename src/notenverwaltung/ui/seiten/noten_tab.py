@@ -191,6 +191,21 @@ class NotenTab(QWidget):
             self.tabelle.scrollToItem(self.tabelle.item(ids.index(sid), 1))
             self.tabelle.setFocus()
 
+    def markiere_note(self, sid: int, art: str) -> None:
+        halbjahr = 1 if art in ("q1", "hj1") else 2
+        if self.zeitraum.currentData() not in (None, halbjahr):
+            self.zeitraum.setCurrentIndex(self.zeitraum.findData(halbjahr))
+        for r, zeile in enumerate(self.zeilen):
+            if zeile.mitglied.schueler.id != sid:
+                continue
+            for c in range(self.tabelle.columnCount()):
+                item = self.tabelle.item(r, c)
+                if item.data(ROLLE_ART) == art:
+                    self.tabelle.setCurrentItem(item)
+                    self.tabelle.scrollToItem(item)
+                    self.tabelle.setFocus()
+                    return
+
     def zeige(self, sd: Stammdaten, jahr: Schuljahr, gruppe: Lerngruppe) -> None:
         if self.sd is not sd or self.zg is None:
             self.sd, self.zg = sd, Zeugnis(sd.v)

@@ -248,3 +248,50 @@ def test_aufgabenweise_korrigieren(umgebung):
     # ein neuer Reiter übernimmt die gemerkte Richtung
     t2 = _tab(umgebung)
     assert t2.richtung.currentIndex() == 1 and t2.raster.nach_rechts is False
+
+
+def test_luecken_nur_pflicht_und_mit_richtung(umgebung):
+    from notenverwaltung.ui.seiten.arbeiten_tab import FESTE_SPALTEN as F
+
+    db, sd, jahr, g, ids = umgebung
+    ar = Arbeiten(db.verbindung)
+    a = ar.lege_arbeit_an(g.id, "KA", date(2026, 9, 10))
+    ar.setze_aufgaben(a.id, [(None, "1", 4, "", ""), (None, "2", 6, "", ""), (None, "Z", 2, "", "", True)])
+    ar.setze_teilnahme(a.id, ids[2], status="fehlt")
+    t = _tab(umgebung)
+    m = t.modell
+    assert m.luecken() == [(0, F), (0, F+1), (1, F), (1, F+1)]
+    t.luecke()
+    assert t.raster.currentIndex() == m.index(0, F+1)
+    t.luecke(True)
+    t.richtung.setCurrentIndex(1)
+    t.luecke()
+    assert t.raster.currentIndex() == m.index(1, F)
+    ar.setze_teilnahme(a.id, ids[1], note_manuell=Note.aus_kurz("3"))
+    m.aktualisiere()
+    m.setData(m.index(0, F), "0")
+    assert m.luecken() == [(0, F+1)]
+    t.k_luecke.click()
+    assert t.raster.currentIndex() == m.index(0, F+1)
+    m.setData(m.index(0, F+1), "3")
+    assert not t.k_luecke.isEnabled() and m.luecken() == []
+
+
+def test_f8_aus_editor(umgebung, app):
+    from PySide6.QtWidgets import QLineEdit
+    from notenverwaltung.ui.seiten.arbeiten_tab import FESTE_SPALTEN as F
+
+    db, sd, jahr, g, ids = umgebung
+    ar = Arbeiten(db.verbindung)
+    a = ar.lege_arbeit_an(g.id, "KA", date(2026, 9, 10), [("1", 5), ("2", 5)])
+    t = _tab(umgebung)
+    t.raster.setFocus()
+    app.processEvents()
+    QTest.keyClicks(t.raster, "3")
+    editor = next(e for e in t.raster.findChildren(QLineEdit) if e.isVisible())
+    QTest.keyClick(editor, Qt.Key.Key_F8)
+    app.processEvents()
+    assert ar.ergebnisse(a.id)[0].summe == 3
+    assert t.raster.currentIndex() == t.modell.index(0, F+1)
+    QTest.keyClick(t.raster, Qt.Key.Key_F8, Qt.KeyboardModifier.ShiftModifier)
+    assert t.raster.currentIndex() == t.modell.index(2, F+1)

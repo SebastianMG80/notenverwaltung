@@ -455,10 +455,12 @@ class MuendlichTab(QWidget):
         r = self.raster.currentIndex().row()
         return self.modell.mitglieder[r].schueler.id if self.modell and 0 <= r < len(self.modell.mitglieder) else None
 
-    def markiere_person(self, sid: int) -> None:
+    def markiere_person(self, sid: int, zeitraum_id: int | None = None) -> None:
         ids = [m.schueler.id for m in self.modell.mitglieder] if self.modell else []
         if sid in ids:
             spalte = max(FEST, self.raster.currentIndex().column())
+            if zeitraum_id is not None:
+                spalte = next((FEST + i for i, z in enumerate(self.modell.zeitraeume) if z.id == zeitraum_id), FEST)
             index = self.modell.index(ids.index(sid), spalte)
             self.raster.setCurrentIndex(index)
             self.raster.scrollTo(index)

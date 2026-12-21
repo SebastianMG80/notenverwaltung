@@ -241,10 +241,8 @@ def main(filter_: str = "") -> int:
     setze_design_name("hell")
     setze_arbeiten_optionen(True, True, 80, 50)
     app = erzeuge_anwendung([])
-    import shutil
-
-    basis = Path(tempfile.gettempdir()) / "Handbuch"
-    shutil.rmtree(basis, ignore_errors=True)
+    temp = tempfile.TemporaryDirectory()
+    basis = Path(temp.name)
     ordner = basis / "Dokumente" / "Noten"
     ordner.mkdir(parents=True)
     db, code, jahr, b = beispieldatenbank(ordner)
@@ -268,6 +266,7 @@ def main(filter_: str = "") -> int:
     from notenverwaltung.ui.startdialog import StartDialog
 
     d = StartDialog(f)
+    d.liste.item(0).setText(f"{db.name}\nDokumente/Noten")
     d.show()
     foto("01_startdialog", d, filter_=F)
     d.close()

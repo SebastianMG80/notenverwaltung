@@ -33,6 +33,10 @@ class OffenerPunkt:
     reiter: str = ""               # "arbeiten", "muendlich", "noten"
     stichtag: date | None = None
     dringend: bool = False
+    # Nur für die Navigation, keine zusätzlichen Datenbankfelder.
+    schueler_id: int | None = None
+    zeitraum_id: int | None = None
+    notenart: str = ""
 
 
 def stichtage(jahr: Schuljahr) -> dict[str, date]:
@@ -82,17 +86,18 @@ def offene_punkte(v: sqlite3.Connection, jahr: Schuljahr, heute: date | None = N
                                            g.id, a.id, "arbeiten", a.datum))
 
         # --- Mündliche Zeiträume, die vorbei sind
+        noten = mu.noten(g.id)
         for z in mu.zeitraeume(g.id, anlegen=False):
             if z.ende >= heute:
                 continue
             art = _art_des_zeitraums(jahr, z.beginn)
-            noten = mu.noten(g.id)
             fehlend = [m for m in mitglieder if z.erfasst(m) and (z.id, m.schueler.id) not in noten
                        and (m.schueler.id, art) not in fest]
             if fehlend:
                 punkte.append(OffenerPunkt(
                     "muendlich", f"{g.bezeichnung}: mündliche Note „{z.bezeichnung}“ fehlt bei "
-                                 f"{_anzahl(len(fehlend), 'Person', 'Personen')}", g.id, None, "muendlich", z.ende))
+                                 f"{_anzahl(len(fehlend), 'Person', 'Personen')}", g.id, None, "muendlich", z.ende,
+                    schueler_id=fehlend[0].schueler.id, zeitraum_id=z.id))
 
         # --- Quartals- und Halbjahresnoten vor dem Stichtag
         zp10 = zg.gewichtung(g).zp10
@@ -107,7 +112,8 @@ def offene_punkte(v: sqlite3.Connection, jahr: Schuljahr, heute: date | None = N
                 punkte.append(OffenerPunkt(
                     "zeugnis", f"{g.bezeichnung}: {NAMEN[art]} fehlt bei "
                                f"{_anzahl(len(fehlend), 'Person', 'Personen')} (Stichtag {tag:%d.%m.%Y})",
-                    g.id, None, "noten", tag, dringend=(tag - heute).days <= DRINGEND))
+                    g.id, None, "noten", tag, dringend=(tag - heute).days <= DRINGEND,
+                    schueler_id=fehlend[0].schueler.id, notenart=art))
 
     # --- Nachschreiben (eine Zeile)
     offen = ar.nachschreibliste(jahr.id)

@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from notenverwaltung import APP_NAME, __version__
 from notenverwaltung.einstellungen import merke_geoeffnet, vergiss_geoeffnet, zuletzt_geoeffnet
 from notenverwaltung.speicher.datenbank import ENDUNG, SCHLUESSELDATEI_ENDUNG, Datenbank, GesperrtFehler, sicherungsordner
 from notenverwaltung.speicher.krypto import EntschluesselungsFehler, normalisiere_code
@@ -114,6 +115,9 @@ class StartDialog(QDialog):
         unten.addWidget(abbrechen)
 
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(22, 20, 22, 18)
+        lay.setSpacing(10)
+        lay.addWidget(QLabel(f"{APP_NAME}   ·   {__version__}", objectName="marke"))
         lay.addWidget(titel)
         lay.addWidget(self.liste, 1)
         lay.addLayout(pw_zeile)
