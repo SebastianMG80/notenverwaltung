@@ -95,7 +95,7 @@ gebaut, `../Werkzeugkiste/FORTSCHRITT.md`):
   und Thema, „nur Personen“ für den Schüler:innen-Bogen); Seitenleiste mit Name, Version, Schnellsuche, Sperren;
   überarbeitete Farben; Kleinigkeiten (kein doppelter Seitenaufbau, PlainText-Titel, Thema gekürzt, Schülersuche
   mit Klasse, Dialoge werden freigegeben). Tests von ChatGPT übernommen (416 grün). Handbuch-Texte übernommen,
-  Kapitel 1 und 3 angepasst, alle Bilder neu (52 Seiten).
+  Kapitel 1 und 3 angepasst, alle Bilder neu (53 Seiten).
 
 Entscheidungen Lernwerkstatt (1.7.0):
 | Thema | Entscheidung | Begründung |
