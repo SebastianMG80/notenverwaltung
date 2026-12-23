@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from notenverwaltung import APP_NAME, __version__
+from notenverwaltung import programm
 from notenverwaltung.einstellungen import (
     design_name,
     einstellungen,
@@ -38,6 +38,7 @@ from notenverwaltung.einstellungen import (
     zweiter_ort_anzahl,
 )
 from notenverwaltung.modell.stammdaten import Schuljahr, Stammdaten
+from notenverwaltung.programm import OFFLINE_HINWEIS  # noqa: F401 – auch von hier importierbar
 from notenverwaltung.speicher.datenbank import SCHLUESSELDATEI_ENDUNG, Datenbank, sichere_nach, sicherungsordner
 from notenverwaltung.speicher.verlauf import VerlaufFehler
 from notenverwaltung.ui.bausteine import fehler, frage, info
@@ -51,8 +52,6 @@ from notenverwaltung.hilfe.fenster import zeige_hilfe
 from notenverwaltung.hilfe.texte import JE_KLASSE
 from notenverwaltung.ui.stammdaten_dialoge import LerngruppeDialog, SchuljahrDialog
 from notenverwaltung.ui.startdialog import StartDialog
-
-OFFLINE_HINWEIS = "Offline – dieses Programm sendet keine Daten."
 
 
 def betriebszeit() -> float:
@@ -137,7 +136,7 @@ class Willkommen(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
-        karte, innen = _karte(f"{APP_NAME} {__version__}")
+        karte, innen = _karte(f"{programm.aktuell().name} {programm.aktuell().version}")
         text = QLabel("Noch ist keine Datenbank geöffnet.\n"
                       "Lege eine neue Datenbank an oder öffne eine vorhandene.", objectName="leise")
         text.setWordWrap(True)
@@ -233,8 +232,8 @@ class Hauptfenster(QMainWindow):
         self.leiste = QFrame(objectName="seitenleiste")
         links = QVBoxLayout(self.leiste)
         links.setContentsMargins(10, 16, 10, 12)
-        links.addWidget(QLabel(APP_NAME, objectName="marke"))
-        links.addWidget(QLabel(f"Version {__version__}   ·   Offline", objectName="leise"))
+        links.addWidget(QLabel(programm.aktuell().name, objectName="marke"))
+        links.addWidget(QLabel(f"Version {programm.aktuell().version}   ·   {programm.aktuell().netz}", objectName="leise"))
         links.addSpacing(12)
         links.addWidget(self.navigation, 1)
         self.suche_links = QPushButton("Schnellsuche    Strg+F")
@@ -249,14 +248,14 @@ class Hauptfenster(QMainWindow):
         teiler.setSizes([240, 760])
         self.setCentralWidget(teiler)
 
-        self.statusBar().showMessage(OFFLINE_HINWEIS)
+        self.statusBar().showMessage(programm.aktuell().hinweis)
         self.autospeichern = QTimer(self)
         self.autospeichern.setInterval(AUTOSPEICHERN_MS)
         self.autospeichern.timeout.connect(self._autospeichern)
 
         self.sperre = Sperre(self)
         self.sperre.pruefe = lambda pw: self.db is not None and self.db.pruefe_passwort(pw)
-        self.sperre.entsperrt.connect(lambda: self.statusBar().showMessage(f"Entsperrt. {OFFLINE_HINWEIS}", 5000))
+        self.sperre.entsperrt.connect(lambda: self.statusBar().showMessage(f"Entsperrt. {programm.aktuell().hinweis}", 5000))
         self.letzte_eingabe = betriebszeit()
         self.sperruhr = QTimer(self)
         self.sperruhr.setInterval(10_000)
@@ -390,7 +389,8 @@ class Hauptfenster(QMainWindow):
         self.a_neue_lerngruppe.setEnabled(offen and self.jahr is not None)
         self.m_uebersichten.setEnabled(offen and self.jahr is not None)
         self.a_schluesseldatei_weg.setEnabled(offen and self.db.tresor.hat_schluesseldatei)
-        self.setWindowTitle(f"{self.db.name} – {APP_NAME}" if offen else APP_NAME)
+        name = programm.aktuell().name
+        self.setWindowTitle(f"{self.db.name} – {name}" if offen else name)
         if offen:
             self.autospeichern.start()
             if self.jahr is None:
@@ -423,7 +423,7 @@ class Hauptfenster(QMainWindow):
         self.jahr = self.sd.aktuelles_schuljahr()
         self._zustand_aktualisieren()
         self._navigation_fuellen()
-        self.statusBar().showMessage(f"Datenbank „{db.name}“ geöffnet. {OFFLINE_HINWEIS}", 8000)
+        self.statusBar().showMessage(f"Datenbank „{db.name}“ geöffnet. {programm.aktuell().hinweis}", 8000)
 
     def _quartale_einmal_angleichen(self, db: Datenbank) -> None:
         """Bis 1.3.0 blieben die mündlichen Zeiträume („1. Quartal“ …) beim Ändern der Quartale des Schuljahres
@@ -477,7 +477,7 @@ class Hauptfenster(QMainWindow):
         except OSError as e:
             fehler(self, "Speichern", f"Die Datenbank konnte nicht gespeichert werden:\n{e}")
             return
-        self.statusBar().showMessage(f"Gespeichert um {datetime.now():%H:%M} Uhr. {OFFLINE_HINWEIS}", 8000)
+        self.statusBar().showMessage(f"Gespeichert um {datetime.now():%H:%M} Uhr. {programm.aktuell().hinweis}", 8000)
         self.uebersicht.zeige(self.db)
 
     def _autospeichern(self) -> None:
@@ -485,7 +485,7 @@ class Hauptfenster(QMainWindow):
             try:
                 self.db.speichern()
                 self.statusBar().showMessage(
-                    f"Automatisch gespeichert um {datetime.now():%H:%M} Uhr. {OFFLINE_HINWEIS}", 8000)
+                    f"Automatisch gespeichert um {datetime.now():%H:%M} Uhr. {programm.aktuell().hinweis}", 8000)
             except OSError as e:
                 self.statusBar().showMessage(f"Automatisches Speichern fehlgeschlagen: {e}")
 
@@ -799,7 +799,7 @@ class Hauptfenster(QMainWindow):
         self.jahr = sj
         self._navigation_fuellen()
         self._zustand_aktualisieren()
-        self.statusBar().showMessage(f"Schuljahr {sj.bezeichnung}. {OFFLINE_HINWEIS}", 6000)
+        self.statusBar().showMessage(f"Schuljahr {sj.bezeichnung}. {programm.aktuell().hinweis}", 6000)
 
     def neues_schuljahr(self) -> None:
         if self.sd is None:
@@ -868,6 +868,7 @@ class Hauptfenster(QMainWindow):
             eintrag(kopf, text, ("gruppe", g.id))
         eintrag(kopf, "＋ Neue Lerngruppe …", ("neue_gruppe", None))
         kopf.setExpanded(True)
+        self.zusatz_navigation(eintrag)
 
         gefunden = None
         for i in range(self.navigation.topLevelItemCount()):
@@ -896,6 +897,15 @@ class Hauptfenster(QMainWindow):
             self.stapel.setCurrentWidget(self.seite_gruppe)
         elif art == "neue_gruppe":
             QTimer.singleShot(0, self.neue_lerngruppe)
+        else:
+            self.zusatz_gewaehlt(art, wert)
+
+    # ---- Anschluss für Programme, die dieses Fenster erweitern ----------------------------------
+    def zusatz_navigation(self, eintrag) -> None:
+        """Weitere Einträge der linken Leiste: `eintrag(eltern, text, (art, wert), fett)` wie oben."""
+
+    def zusatz_gewaehlt(self, art: str, wert) -> None:
+        """Ein Eintrag aus `zusatz_navigation` wurde gewählt: passende Seite im Stapel zeigen."""
 
     # ---- Sicherheit ---------------------------------------------------------------------------
     def passwort_aendern(self) -> None:
@@ -1022,19 +1032,8 @@ class Hauptfenster(QMainWindow):
         self.seite_jahr._anzeigen()
 
     def _ueber(self) -> None:
-        QMessageBox.about(
-            self,
-            f"Über {APP_NAME}",
-            f"<b>{APP_NAME}</b> {__version__}<br><br>"
-            "Notenverwaltung für Lehrer:innen.<br>"
-            "Alle Daten bleiben auf diesem Rechner. Das Programm stellt keine "
-            "Verbindung ins Internet her.<br><br>"
-            "Freie Software unter der GNU GPL, Version 3 oder später – ohne jede Gewährleistung.<br>"
-            "Quelltext: github.com/SebastianMG80/notenverwaltung<br><br>"
-            "Verwendet: Qt for Python (PySide6, LGPL v3), cryptography (Apache 2.0/BSD), "
-            "segno (BSD) und Python (PSF-Lizenz). Die Lizenztexte liegen im Ordner „lizenzen“ "
-            "neben dem Programm.<br>F1 öffnet die Hilfe.",
-        )
+        p = programm.aktuell()
+        QMessageBox.about(self, f"Über {p.name}", f"<b>{p.name}</b> {p.version}<br><br>{p.ueber}")
 
     # ---- Fenster ------------------------------------------------------------------------------
     def _fenster_wiederherstellen(self) -> None:

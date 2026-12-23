@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from notenverwaltung import programm
 from notenverwaltung.hilfe.texte import JE_KLASSE, THEMA, THEMEN
 
 STANDARD = "start"
@@ -55,7 +56,7 @@ class HilfeFenster(QDialog):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Hilfe – Notenverwaltung")
+        self.setWindowTitle(f"Hilfe – {programm.aktuell().name}")
         self.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
         self.setModal(False)
         self.resize(980, 680)

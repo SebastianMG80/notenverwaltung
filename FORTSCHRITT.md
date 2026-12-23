@@ -97,6 +97,14 @@ gebaut, `../Werkzeugkiste/FORTSCHRITT.md`):
   mit Klasse, Dialoge werden freigegeben). Tests von ChatGPT übernommen (416 grün). Handbuch-Texte übernommen,
   Kapitel 1 und 3 angepasst, alle Bilder neu (53 Seiten).
 
+- [x] 39 (23.12.2026, **Version 2.1.1**) Neutrale Anschlussstellen für Programme, die diese Bausteine mitbenutzen; für die
+  Notenverwaltung selbst ändert sich nichts Sichtbares, das Dateiformat bleibt 16: `programm.py` (Name, Version, Hinweistexte,
+  eigene Einstellungsdatei), `schema.registriere_erweiterung()` (Tabellen `<name>_…` mit eigenem Stand in `meta`, dauerhafte
+  Sicherung vor der ersten Änderung), `Hauptfenster.zusatz_navigation()`/`zusatz_gewaehlt()`, `app.main(…, fenster_klasse)`,
+  `ki.uebernimm()` (Eintragen einer digitalen Arbeit, vorher im Dialog), `hilfe.texte.ergaenze()`. Tests `tests/test_anschluss.py`
+  (425 Tests grün). Mit dem Quellcode des Tags v2.1.0 geprüft: Die veröffentlichte Version öffnet, ändert und speichert Dateien
+  mit solchen Tabellen, ohne dass etwas verloren geht.
+
 Entscheidungen Lernwerkstatt (1.7.0):
 | Thema | Entscheidung | Begründung |
 |---|---|---|
@@ -130,6 +138,7 @@ Die Korrekturen sind committet und gepusht (`2fa74f3`), CI unter Linux und Windo
 Abschnitt 6 des Berichts (u. a. Hauptschlüssel beim Passwortwechsel erneuern, Notenschlüssel unter 10 Punkten).
 
 ## Nächster Schritt
+23.12.2026: **Version 2.1.1** (nur Anschlussstellen, nichts Sichtbares) lokal committet, kein Paket, kein Tag, nicht gepusht.
 21.12.2026: **Release v2.1.0 veröffentlicht** (Push durch Sebastian; CI grün: Tests, Builds Linux/Windows, Gegenprobe, Release mit beiden Zips): https://github.com/SebastianMG80/notenverwaltung/releases/tag/v2.1.0
 21.12.2026: **Version 2.1.0** (Übernahmen aus ChatGPTs 2.0.0) lokal committet, Linux-Paket in den Ergebnissen (1.9.0 → `_alt/`). Freigabe: `git push origin main`, Tag `v2.1.0` → ein Release mit 1.6.0–2.1.0.
 19.12.2026: **Version 1.9.0** (Ergebnisspiegel) lokal committet, Linux-Paket in den Ergebnissen (1.8.0 → `_alt/`). Kopfbild einmal unter Datei → Angaben für Ausdrucke laden (Datei liegt in `Ergebnisse/Programme/Notenverwaltung/Kopfbild/`). Freigabe: `git push origin main`, Tag `v1.9.0` → ein Release mit 1.6.0–1.9.0.

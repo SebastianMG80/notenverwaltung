@@ -7,11 +7,11 @@ geöffnete Datenbank), niemals Schülerdaten.
 
 from PySide6.QtCore import QSettings
 
-from notenverwaltung import APP_NAME, ORG_NAME
+from notenverwaltung import ORG_NAME, programm
 
 
 def einstellungen() -> QSettings:
-    return QSettings(QSettings.Format.IniFormat, QSettings.Scope.UserScope, ORG_NAME, APP_NAME)
+    return QSettings(QSettings.Format.IniFormat, QSettings.Scope.UserScope, ORG_NAME, programm.aktuell().einstellungen)
 
 
 def design_name() -> str:

@@ -2,4 +2,4 @@
 
 APP_NAME = "Notenverwaltung"
 ORG_NAME = "Notenverwaltung"
-__version__ = "2.1.0"
+__version__ = "2.1.1"

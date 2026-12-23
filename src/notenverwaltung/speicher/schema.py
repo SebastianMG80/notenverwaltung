@@ -2,10 +2,17 @@
 
 Jede Migration hebt `PRAGMA user_version` um eins. Neue Etappen hängen hier nur an,
 bereits ausgelieferte Migrationen werden nie verändert.
+
+Erweiterungen: Ein Programm, das diese Bausteine mitbenutzt, kann mit `registriere_erweiterung()` eigene Tabellen anmelden.
+Ihr Stand steht in `meta` („erweiterung:<name>“), `user_version` bleibt unberührt. Die Notenverwaltung selbst kennt solche
+Tabellen nicht, öffnet die Datei trotzdem und behält sie beim Speichern unverändert. Deshalb gilt für neue Migrationen hier:
+Tabellen, auf die Erweiterungen verweisen können (schueler, lerngruppe, zeitraum, arbeit, aufgabe), nie löschen und neu
+anlegen – das Löschen nähme über die Fremdschlüssel deren Zeilen mit.
 """
 
 from __future__ import annotations
 
+import re
 import sqlite3
 
 from notenverwaltung.modell.raster import vorlagen_sql
@@ -336,3 +343,64 @@ def migriere(verbindung: sqlite3.Connection) -> int:
         with verbindung:
             verbindung.executescript("BEGIN;" + MIGRATIONEN[nummer - 1] + f"PRAGMA user_version = {nummer};COMMIT;")
     return SCHEMA_VERSION - stand
+
+
+# ---- Erweiterungen -----------------------------------------------------------------------------------
+_ERWEITERUNGEN: dict[str, list[str]] = {}
+
+
+def registriere_erweiterung(name: str, migrationen: list[str]) -> None:
+    """Meldet zusätzliche Tabellen an (vor dem Öffnen einer Datenbank). `migrationen` wächst wie MIGRATIONEN nur am Ende.
+    Alle Tabellen der Erweiterung heißen `<name>_…`, damit sie nie mit denen der Notenverwaltung zusammenstoßen."""
+    if not re.fullmatch(r"[a-z][a-z0-9]*", name):
+        raise ValueError(f"Ungültiger Name einer Erweiterung: {name!r}")
+    _ERWEITERUNGEN[name] = list(migrationen)
+
+
+def entferne_erweiterung(name: str) -> None:
+    """Meldet eine Erweiterung ab. Ihre Tabellen in vorhandenen Dateien bleiben unverändert."""
+    _ERWEITERUNGEN.pop(name, None)
+
+
+def _tabellen(verbindung: sqlite3.Connection) -> set[str]:
+    return {z[0] for z in verbindung.execute("SELECT name FROM main.sqlite_master WHERE type = 'table'")}
+
+
+def erweiterung_version(verbindung: sqlite3.Connection, name: str) -> int:
+    z = verbindung.execute("SELECT wert FROM meta WHERE schluessel = ?", (f"erweiterung:{name}",)).fetchone()
+    return int(z[0]) if z else 0
+
+
+def pruefe_erweiterungen(verbindung: sqlite3.Connection) -> None:
+    """Wirft SchemaFehler, wenn eine angemeldete Erweiterung in der Datei neuer ist als dieses Programm."""
+    for name, migrationen in _ERWEITERUNGEN.items():
+        stand = erweiterung_version(verbindung, name)
+        if stand > len(migrationen):
+            raise SchemaFehler(f"Die Datenbank wurde mit einer neueren Programmversion bearbeitet (Erweiterung „{name}“ {stand}). "
+                               "Bitte das Programm aktualisieren.")
+
+
+def migriere_erweiterungen(verbindung: sqlite3.Connection) -> list[tuple[str, int, int]]:
+    """Bringt die Tabellen aller angemeldeten Erweiterungen auf den aktuellen Stand → [(Name, alter Stand, neuer Stand)]."""
+    pruefe_erweiterungen(verbindung)
+    umgestellt = []
+    for name, migrationen in _ERWEITERUNGEN.items():
+        stand, ziel = erweiterung_version(verbindung, name), len(migrationen)
+        for nummer in range(stand + 1, ziel + 1):
+            vorher = _tabellen(verbindung)
+            try:
+                verbindung.executescript(
+                    "BEGIN;" + migrationen[nummer - 1]
+                    + f"INSERT INTO meta (schluessel, wert) VALUES ('erweiterung:{name}', '{nummer}') "
+                      "ON CONFLICT (schluessel) DO UPDATE SET wert = excluded.wert;")
+                fremd = sorted(t for t in _tabellen(verbindung) ^ vorher if not t.startswith(f"{name}_"))
+                if fremd:
+                    raise SchemaFehler(f"Erweiterung „{name}“ ändert fremde Tabellen: {', '.join(fremd)}")
+            except BaseException:
+                if verbindung.in_transaction:
+                    verbindung.rollback()
+                raise
+            verbindung.commit()
+        if ziel > stand:
+            umgestellt.append((name, stand, ziel))
+    return umgestellt

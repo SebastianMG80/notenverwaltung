@@ -5,7 +5,7 @@ import sys
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
-from notenverwaltung import APP_NAME, ORG_NAME, __version__
+from notenverwaltung import ORG_NAME, programm
 from notenverwaltung.einstellungen import design_name, ui_schrift
 from notenverwaltung.ui.design import wende_design_an
 from notenverwaltung.ui.hauptfenster import Hauptfenster
@@ -13,10 +13,11 @@ from notenverwaltung.ui.hauptfenster import Hauptfenster
 
 def erzeuge_anwendung(argv: list[str] | None = None) -> QApplication:
     app = QApplication.instance() or QApplication(argv if argv is not None else sys.argv)
-    app.setApplicationName(APP_NAME)
+    p = programm.aktuell()
+    app.setApplicationName(p.name)
     app.setOrganizationName(ORG_NAME)
-    app.setApplicationVersion(__version__)
-    app.setDesktopFileName("notenverwaltung")
+    app.setApplicationVersion(p.version)
+    app.setDesktopFileName(p.desktop)
     wende_design_an(app, design_name())
     if app.property("uebersetzung") is None:
         # Deutsche Texte für Qt-eigene Knöpfe und Dialoge („Abbrechen“ statt „Cancel“, Datei- und Druckdialog)
@@ -67,14 +68,14 @@ def abbauen(app: QApplication) -> None:
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, fenster_klasse: type[Hauptfenster] = Hauptfenster) -> int:
     argumente = sys.argv if argv is None else argv
     if "--selbsttest" in argumente:
         from notenverwaltung.selbsttest import selbsttest
 
         return selbsttest()
     app = erzeuge_anwendung(argv)
-    fenster = Hauptfenster()
+    fenster = fenster_klasse()
     fenster.show()
     QTimer.singleShot(0, fenster.zeige_startdialog)  # Lastenheft: beim Start Auswahl der Datenbank
     code = app.exec()

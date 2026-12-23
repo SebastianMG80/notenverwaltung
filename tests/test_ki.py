@@ -302,7 +302,8 @@ def test_nachschreiben_in_vorhandene_arbeit(klasse):
                             {"nachname": "Yılmaz", "vorname": "Emre", "punkte": [0, 1], "gruppe": "C"}]
     d = KiDialog(ar, jahr, g, arbeit=ar.arbeit(arbeit_id))
     d.antwort.setPlainText(json.dumps(d2))
-    d._ergebnisse_eintragen(arbeit_id)
+    d._uebernehmen()
+    assert d.ergebnis.id == arbeit_id and len(ar.arbeiten(g.id)) == 1
     erg = {e.mitglied.schueler.nachname: e for e in ar.ergebnisse(arbeit_id)}
     assert erg["Petersen"].status == "" and erg["Petersen"].gruppe == "C" and erg["Petersen"].summe == 3
     assert erg["Yılmaz"].status == "" and erg["Yılmaz"].summe == 1

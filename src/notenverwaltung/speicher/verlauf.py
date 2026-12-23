@@ -48,6 +48,13 @@ BEZEICHNUNG = {
 }
 
 
+def ergaenze_bezeichnungen(neu: dict[str, str]) -> None:
+    """Menütexte für weitere Tabellen (Erweiterungen). Sie stehen in der Wichtigkeit vor den „Einstellungen“."""
+    meta = BEZEICHNUNG.pop("meta")
+    BEZEICHNUNG.update(neu)
+    BEZEICHNUNG["meta"] = meta
+
+
 class VerlaufFehler(Exception):
     pass
 

@@ -4,7 +4,6 @@ Auch für Dateien aus Kursarbeit-digital (Format 2 mit Punkten je Person): „Da
 
 from __future__ import annotations
 
-from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -31,7 +30,7 @@ from PySide6.QtWidgets import (
 )
 
 from notenverwaltung.modell.arbeiten import Arbeit, ArbeitFehler, Arbeiten
-from notenverwaltung.modell.ki import MAX_LAENGE, KiArbeit, KiFehler, lies_antwort, prompt_vorlage, schlage_zuordnung_vor
+from notenverwaltung.modell.ki import MAX_LAENGE, KiArbeit, KiFehler, lies_antwort, prompt_vorlage, schlage_zuordnung_vor, uebernimm
 from notenverwaltung.modell.noten import zahl_text
 from notenverwaltung.modell.stammdaten import Lerngruppe, Schuljahr
 from notenverwaltung.ui.bausteine import Datumsfeld, Hinweis, frage
@@ -276,12 +275,6 @@ class KiDialog(QDialog):
         self.k_neu.setEnabled(self.ki is not None and not doppelt)
         self.k_uebernehmen.setEnabled(self.ki is not None and not doppelt)
 
-    def _zeilen(self, vorhanden: list | None = None) -> list[tuple]:
-        """Aufgaben der KI; vorhandene Aufgaben werden der Reihe nach weiterverwendet (Punkte bleiben erhalten)."""
-        alt = vorhanden or []
-        return [(alt[i].id if i < len(alt) else None, a.bezeichnung, a.punkte, a.thema, a.erwartung, a.zusatz)
-                for i, a in enumerate(self.ki.aufgaben)]
-
     def _zuordnung_ok(self) -> bool:
         z = self.zuordnung()
         gewaehlt = [sid for _, sid in z if sid is not None]
@@ -297,15 +290,10 @@ class KiDialog(QDialog):
         if self.ki is None or not self._zuordnung_ok():
             return
         try:
-            a = self.ar.lege_arbeit_an(self.gruppe.id, self.ki.titel or self.ar.titel_vorschlag(self.gruppe.id),
-                                       self.datum.wert(), thema=self.ki.thema)
-            self.ar.setze_aufgaben(a.id, self._zeilen())
-            self.ar.aendere_arbeit(replace(self.ar.arbeit(a.id), musterloesung=self.ki.musterloesung))
-            self._ergebnisse_eintragen(a.id)
+            self.ergebnis = uebernimm(self.ar, self.gruppe.id, self.ki, self.zuordnung(), self.datum.wert())
         except ArbeitFehler as e:
             self.meldung.setze(str(e), "fehler")
             return
-        self.ergebnis = self.ar.arbeit(a.id)
         self.accept()
 
     def _uebernehmen(self) -> None:
@@ -318,33 +306,8 @@ class KiDialog(QDialog):
                 "werden samt eingetragener Punkte gelöscht. Fortfahren?", ja="Fortfahren", warnung=True):
             return
         try:
-            self.ar.setze_aufgaben(self.arbeit.id, self._zeilen(alt))
-            neu = replace(self.ar.arbeit(self.arbeit.id), musterloesung=self.ki.musterloesung or self.arbeit.musterloesung,
-                          thema=self.arbeit.thema or self.ki.thema)
-            self.ar.aendere_arbeit(neu)
-            self._ergebnisse_eintragen(self.arbeit.id)
+            self.ergebnis = uebernimm(self.ar, self.gruppe.id, self.ki, self.zuordnung(), self.datum.wert(), self.arbeit)
         except ArbeitFehler as e:
             self.meldung.setze(str(e), "fehler")
             return
-        self.ergebnis = self.ar.arbeit(self.arbeit.id)
         self.accept()
-
-    def _ergebnisse_eintragen(self, arbeit_id: int) -> None:
-        """Punkte je Person aus Kursarbeit-digital übernehmen (vorhandene Werte dieser Aufgaben werden überschrieben)."""
-        if not self.ki or not self.ki.ergebnisse:
-            return
-        aufgaben = self.ar.aufgaben(arbeit_id)       # gleiche Reihenfolge wie in der Datei
-        bisher = {x.mitglied.schueler.id: x.status for x in self.ar.ergebnisse(arbeit_id)}
-        for e, sid in self.zuordnung():
-            if sid is None:
-                continue
-            for aufgabe, wert in zip(aufgaben, e.punkte):
-                if wert is not None:
-                    self.ar.setze_punkte(aufgabe.id, sid, wert)
-            status = None                            # None = unverändert lassen
-            if e.status == "fehlt":
-                status = "fehlt"
-            elif any(w is not None for w in e.punkte) and bisher.get(sid) in ("fehlt", "nachschreiben"):
-                status = ""                          # hat nachgeschrieben (z. B. Gruppe C) → „fehlt“ aufheben
-            if status is not None or e.gruppe:
-                self.ar.setze_teilnahme(arbeit_id, sid, status=status, gruppe=e.gruppe or None)

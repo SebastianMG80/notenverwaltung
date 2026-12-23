@@ -15,8 +15,12 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from notenverwaltung.modell.arbeiten import Arbeit, Arbeiten
 
 FORMAT = "notenverwaltung-arbeit-1"
 FORMAT_ERGEBNISSE = "notenverwaltung-arbeit-2"
@@ -321,3 +325,41 @@ def schlage_zuordnung_vor(ergebnisse: list[KiErgebnis], mitglieder: list) -> lis
             erg.append((e, None, "offen"))
     return erg
 
+
+# ---- Übernehmen --------------------------------------------------------------------------------------
+def uebernimm(ar: Arbeiten, lerngruppe_id: int, ki: KiArbeit, zuordnung: list[tuple[KiErgebnis, int | None]], datum: date,
+              arbeit: Arbeit | None = None) -> Arbeit:
+    """Legt aus `ki` eine Arbeit an oder schreibt in die vorhandene `arbeit`: Aufgaben, Musterlösung, Punkte je Person.
+
+    `zuordnung`: [(Ergebnis, schueler_id oder None)]. Aufgaben einer vorhandenen Arbeit werden der Reihe nach
+    weiterverwendet, ihre Punkte bleiben also erhalten; Punkte aus der Datei überschreiben sie."""
+    if arbeit is None:
+        ziel = ar.lege_arbeit_an(lerngruppe_id, ki.titel or ar.titel_vorschlag(lerngruppe_id), datum, thema=ki.thema)
+        alt: list = []
+        musterloesung, thema = ki.musterloesung, ziel.thema
+    else:
+        ziel, alt = arbeit, ar.aufgaben(arbeit.id)
+        musterloesung, thema = ki.musterloesung or arbeit.musterloesung, arbeit.thema or ki.thema
+    ar.setze_aufgaben(ziel.id, [(alt[i].id if i < len(alt) else None, a.bezeichnung, a.punkte, a.thema, a.erwartung, a.zusatz)
+                                for i, a in enumerate(ki.aufgaben)])
+    ar.aendere_arbeit(replace(ar.arbeit(ziel.id), musterloesung=musterloesung, thema=thema))
+    _trage_ergebnisse_ein(ar, ziel.id, zuordnung)
+    return ar.arbeit(ziel.id)
+
+
+def _trage_ergebnisse_ein(ar: Arbeiten, arbeit_id: int, zuordnung: list[tuple[KiErgebnis, int | None]]) -> None:
+    aufgaben = ar.aufgaben(arbeit_id)            # gleiche Reihenfolge wie in der Datei
+    bisher = {x.mitglied.schueler.id: x.status for x in ar.ergebnisse(arbeit_id)}
+    for e, sid in zuordnung:
+        if sid is None:
+            continue
+        for aufgabe, wert in zip(aufgaben, e.punkte):
+            if wert is not None:
+                ar.setze_punkte(aufgabe.id, sid, wert)
+        status = None                            # None = unverändert lassen
+        if e.status == "fehlt":
+            status = "fehlt"
+        elif any(w is not None for w in e.punkte) and bisher.get(sid) in ("fehlt", "nachschreiben"):
+            status = ""                          # hat nachgeschrieben (z. B. Gruppe C) → „fehlt“ aufheben
+        if status is not None or e.gruppe:
+            ar.setze_teilnahme(arbeit_id, sid, status=status, gruppe=e.gruppe or None)

@@ -202,6 +202,7 @@ class Datenbank:
         tresor, code = Tresor.neu(passwort, kdf)
         verbindung = cls._neue_verbindung()
         schema.migriere(verbindung)
+        schema.migriere_erweiterungen(verbindung)
         with verbindung:
             verbindung.executemany(
                 "INSERT INTO meta (schluessel, wert) VALUES (?, ?)",
@@ -232,12 +233,17 @@ class Datenbank:
         cls._pruefe_integritaet(verbindung)
         verbindung.execute("PRAGMA foreign_keys = ON")
         stand = schema.schema_version(verbindung)
+        if stand:
+            schema.pruefe_erweiterungen(verbindung)   # vor der ersten Änderung
         migriert = schema.migriere(verbindung)
+        erweitert = schema.migriere_erweiterungen(verbindung)
         db = cls(pfad, tresor, verbindung)
         db._sperren()
-        if migriert:
+        if migriert or erweitert:
             # Die Datei im alten Format bleibt als eigene, dauerhafte Sicherung erhalten
-            db._sichern(f"_vor-Umstellung-Format-{stand}-auf-{schema.SCHEMA_VERSION}")
+            teile = [f"Format-{stand}-auf-{schema.SCHEMA_VERSION}"] if migriert else []
+            teile += [f"{name}-{alt}-auf-{neu}" for name, alt, neu in erweitert]
+            db._sichern("_vor-Umstellung-" + "-".join(teile))
             db._tresor_geaendert = True  # Schema-Anhebung soll gespeichert werden
         return db
 

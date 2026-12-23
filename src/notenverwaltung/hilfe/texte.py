@@ -586,6 +586,16 @@ Arbeit „zählt“ und ihr Gewicht, und welchem Quartal/Halbjahr Arbeiten und Z
 
 THEMA = {t.schluessel: t for t in THEMEN}
 
+
+def ergaenze(themen: list[Thema], je_klasse: dict[str, str]) -> None:
+    """Weitere Hilfeseiten (hinter den vorhandenen) und ihre Zuordnung zu Ansichten. Mehrfaches Aufrufen schadet nicht."""
+    for t in themen:
+        if t.schluessel not in THEMA:
+            THEMEN.append(t)
+        THEMA[t.schluessel] = t
+    JE_KLASSE.update(je_klasse)
+
+
 # F1: welche Hilfeseite zu welcher Ansicht bzw. welchem Dialog gehört (Klassenname → Thema)
 JE_KLASSE: dict[str, str] = {
     "Willkommen": "start", "DatenbankUebersicht": "start",
