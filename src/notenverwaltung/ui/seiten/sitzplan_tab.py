@@ -11,10 +11,11 @@ Die Tafel ist oben (Sicht der Klasse); „Sicht vom Pult“ dreht den Plan.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 
 from PySide6.QtCore import QMimeData, QPoint, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QDrag, QFont, QPainter, QPen
+from PySide6.QtGui import QColor, QDrag, QFont, QFontMetricsF, QPainter, QPen
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -62,6 +63,7 @@ class SitzplanFeld(QWidget):
         self.plaetze: dict[tuple[int, int], int | None] = {}
         self.namen: dict[int, Mitglied] = {}
         self.bewertung: dict[int, int] = {}              # Schüler-ID → Wert am gewählten Tag
+        self.zusatz: dict[int, str] = {}                 # Schüler-ID → weitere Zeile unter dem Namen (siehe setze_zusatz)
         self.pult = False                                # Sicht vom Pult: um 180° gedreht
         self.gewaehlt: int | None = None                 # Person aus der Liste, die als Nächstes gesetzt wird
         self._malen: bool | None = None                  # Tische: beim Ziehen setzen (True) oder entfernen
@@ -142,8 +144,10 @@ class SitzplanFeld(QWidget):
                 elif m is not None:
                     p.setPen(QColor(f.text))
                     p.setFont(schrift)
-                    p.drawText(r.adjusted(2, 2, -2, -2), int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap),
-                               kurzname(m))
+                    flaeche = r.adjusted(2, 2, -2, -2)
+                    if self.zusatz.get(sid):
+                        flaeche = self._zeichne_zusatz(p, flaeche, schrift, kurzname(m), self.zusatz[sid], f)[0]
+                    p.drawText(flaeche, int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap), kurzname(m))
                     wert = self.bewertung.get(sid)
                     if wert is not None and self.modus == "bewerten":
                         marke = QRectF(r.right() - 26, r.top() + 2, 24, 16)
@@ -160,6 +164,29 @@ class SitzplanFeld(QWidget):
                     p.setFont(schrift)
                     p.drawText(r, int(Qt.AlignmentFlag.AlignCenter), "frei")
         p.end()
+
+    @staticmethod
+    def _zeichne_zusatz(p: QPainter, flaeche: QRectF, schrift: QFont, name: str, text: str, f) -> tuple[QRectF, QRectF]:
+        """Zeichnet die weitere Zeile direkt unter den Namen und stellt für den Namen eine passende Schriftgröße ein.
+        → (Fläche für den Namen, Fläche der Zeile); beides zusammen steht mittig im Platz."""
+        klein = QFont(schrift)
+        klein.setBold(True)
+        while klein.pointSizeF() > 4 and QFontMetricsF(klein).horizontalAdvance(text) > flaeche.width():
+            klein.setPointSizeF(klein.pointSizeF() - 0.5)
+        zeile = QFontMetricsF(klein).height()
+        rest = flaeche.adjusted(0, 0, 0, -zeile)
+        passend, umbruch = QFont(schrift), int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap)
+        while passend.pointSizeF() > 4 and QFontMetricsF(passend).boundingRect(rest, umbruch, name).height() > rest.height():
+            passend.setPointSizeF(passend.pointSizeF() - 0.5)
+        hoehe = min(rest.height(), QFontMetricsF(passend).boundingRect(rest, umbruch, name).height())
+        oben = QRectF(flaeche.left(), flaeche.top() + (rest.height() - hoehe) / 2, flaeche.width(), hoehe)
+        unten = QRectF(flaeche.left(), oben.bottom(), flaeche.width(), zeile)
+        p.setFont(klein)
+        p.setPen(QColor(f.akzent))
+        p.drawText(unten, int(Qt.AlignmentFlag.AlignCenter), text)
+        p.setFont(passend)
+        p.setPen(QColor(f.text))
+        return oben, unten
 
     # ---- Maus -----------------------------------------------------------------------------------
     def mousePressEvent(self, ereignis) -> None:  # noqa: N802
@@ -253,6 +280,8 @@ class SitzplanTab(QWidget):
         self.jahr: Schuljahr | None = None
         self.gruppe: Lerngruppe | None = None
         self.plan: Sitzplan | None = None
+        self._zusatz_holen: Callable[[int], dict[int, str]] | None = None
+        self._zusatz_druck = ""
 
         self.auswahl = QComboBox()
         self.auswahl.setMinimumWidth(180)
@@ -338,6 +367,10 @@ class SitzplanTab(QWidget):
         rechts = QWidget()
         rl = QVBoxLayout(rechts)
         rl.setContentsMargins(0, 0, 0, 0)
+        self.zusatz = QCheckBox()                        # nur sichtbar, wenn ein anderes Programm etwas anmeldet
+        self.zusatz.hide()
+        self.zusatz.toggled.connect(self._laden)
+        rl.addWidget(self.zusatz)
         rl.addWidget(self.liste_titel)
         rl.addWidget(self.liste, 1)
         self.teiler = QSplitter()
@@ -359,6 +392,26 @@ class SitzplanTab(QWidget):
         lay.addWidget(self.hilfe)
         self.modi.button(1).setChecked(True)
         self.setze_modus("personen")
+
+    # ---- Anschlussstelle -------------------------------------------------------------------------
+    def setze_zusatz(self, beschriftung: str, holen: Callable[[int], dict[int, str]], an: bool = True,
+                     gemerkt: Callable[[bool], None] | None = None, tipp: str = "", druckhinweis: str = "") -> None:
+        """Für Programme, die diese Bausteine mitbenutzen: eine weitere Zeile unter jedem Namen, mit Häkchen zum Ausblenden.
+
+        `holen(Lerngruppe-ID)` → {Schüler-ID: Text}. Gibt es für die Lerngruppe nichts, fehlt auch das Häkchen.
+        `gemerkt` erfährt jede Änderung des Häkchens. Beim Drucken ist die Zeile immer erst abgewählt; `druckhinweis`
+        steht im Druckdialog, wenn sie mitgedruckt wird."""
+        self._zusatz_holen, self._zusatz_druck = holen, druckhinweis
+        self.zusatz.blockSignals(True)
+        self.zusatz.setText(beschriftung)
+        self.zusatz.setToolTip(tipp)
+        self.zusatz.setChecked(an)
+        self.zusatz.blockSignals(False)
+        if gemerkt is not None:
+            self.zusatz.toggled.connect(gemerkt)
+
+    def _zusatz_texte(self) -> dict[int, str]:
+        return self._zusatz_holen(self.gruppe.id) if self._zusatz_holen is not None and self.gruppe is not None else {}
 
     # ---- Anzeige ---------------------------------------------------------------------------------
     def zeige(self, sd: Stammdaten, jahr: Schuljahr, gruppe: Lerngruppe) -> None:
@@ -404,9 +457,13 @@ class SitzplanTab(QWidget):
 
     def _laden(self, *_) -> None:
         if self.plan is None:
+            self.zusatz.hide()
             self.feld.setze_daten(None, {}, {}, {})
             self.liste.clear()
             return
+        texte = self._zusatz_texte()
+        self.zusatz.setVisible(bool(texte))
+        self.feld.zusatz = texte if self.zusatz.isChecked() else {}
         plaetze = self.sp.plaetze(self.plan.id)
         mitglieder = self.aktive_mitglieder()
         namen = {m.schueler.id: m for m in mitglieder}
@@ -553,19 +610,27 @@ class SitzplanTab(QWidget):
         nachname.setChecked(True)
         ol.addWidget(pult)
         ol.addWidget(nachname)
-        hinweis = QLabel("Ohne Noten – zum Mitgeben an Vertretungskräfte.", objectName="leise")
+        ohne = "Ohne Noten – zum Mitgeben an Vertretungskräfte."
+        hinweis = QLabel(ohne, objectName="leise")
         hinweis.setWordWrap(True)
+        texte = self._zusatz_texte()
+        zusatz = QCheckBox(f"{self.zusatz.text()} mitdrucken")
+        zusatz.setVisible(bool(texte))
+        zusatz.toggled.connect(lambda an: hinweis.setText(self._zusatz_druck or ohne if an else ohne))
+        ol.addWidget(zusatz)
         ol.addWidget(hinweis)
         plan, plaetze, namen = self.plan, self.sp.plaetze(self.plan.id), dict(self.feld.namen)
 
         def baue():
             return SitzplanAusgabe(self.gruppe, plan, plaetze, namen, pult=pult.isChecked(),
-                                   nachname=nachname.isChecked())
+                                   nachname=nachname.isChecked(), zusatz=texte if zusatz.isChecked() else None)
 
         d = VorschauDialog(f"Sitzplan – {self.gruppe.bezeichnung}", baue, optionen, self.sd.v,
                            f"Sitzplan {self.gruppe.bezeichnung} {plan.name}.pdf", self)
         pult.toggled.connect(d.aktualisieren)
         nachname.toggled.connect(d.aktualisieren)
+        zusatz.toggled.connect(d.aktualisieren)
+        d.zusatz = zusatz
         d.aktualisieren()
         self._druckdialog = d
         d.exec()

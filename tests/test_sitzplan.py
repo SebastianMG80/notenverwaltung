@@ -204,3 +204,69 @@ def test_ausdruck(app, welt, monkeypatch, tmp_path):
     monkeypatch.setattr("notenverwaltung.ui.vorschau_dialog.VorschauDialog.exec", lambda self: 0)
     t.drucken()
     assert t._druckdialog.ausgabe.seitenzahl() == 1
+
+
+# ---- Weitere Zeile unter dem Namen (Anschlussstelle) --------------------------------------------------
+
+def _pdf_text(ausgabe, pfad):
+    from notenverwaltung.ausgabe.seite import als_pdf
+
+    return subprocess.run(["pdftotext", "-enc", "UTF-8", "-layout", str(als_pdf(ausgabe, pfad)), "-"],
+                          capture_output=True).stdout.decode("utf-8", "replace")
+
+
+def test_ohne_anmeldung_keine_weitere_zeile(app, welt, monkeypatch):
+    t = _tab(welt, monkeypatch)
+    t.verteilen("alphabet")
+    assert t.zusatz.isHidden() and t.feld.zusatz == {}
+    monkeypatch.setattr("notenverwaltung.ui.vorschau_dialog.VorschauDialog.exec", lambda self: 0)
+    t.drucken()
+    assert t._druckdialog.zusatz.isHidden() and t._druckdialog.ausgabe.zusatz == {}
+
+
+def test_weitere_zeile_anzeigen_ausblenden_drucken(app, welt, monkeypatch, tmp_path):
+    db, sd, jahr, g, ids = welt
+    t = _tab(welt, monkeypatch)
+    t.verteilen("alphabet")
+    texte, gemerkt = {}, []
+    t.setze_zusatz("Kennung", lambda gid: texte if gid == g.id else {}, gemerkt=gemerkt.append, druckhinweis="Mit Kennung.")
+    t.zeige(sd, jahr, g)
+    assert t.zusatz.isHidden()                                        # nichts vorhanden: kein Häkchen
+    ohne = t.feld.grab().toImage()
+    texte.update({ids[0]: "ABC-123", ids[2]: "DEF-456"})
+    t.zeige(sd, jahr, g)
+    assert t.zusatz.isVisible() and t.feld.zusatz == texte and t.feld.grab().toImage() != ohne
+    t.zusatz.setChecked(False)
+    assert gemerkt == [False] and t.feld.zusatz == {} and t.feld.grab().toImage() == ohne      # Bild genau wie vorher
+    t.zusatz.setChecked(True)
+    monkeypatch.setattr("notenverwaltung.ui.vorschau_dialog.VorschauDialog.exec", lambda self: 0)
+    t.drucken()
+    d = t._druckdialog
+    assert not d.zusatz.isHidden() and not d.zusatz.isChecked() and d.ausgabe.zusatz == {}     # auf Papier nur mit Absicht
+    d.zusatz.setChecked(True)
+    assert d.ausgabe.zusatz == texte
+    if shutil.which("pdftotext"):
+        text = _pdf_text(d.ausgabe, tmp_path / "z.pdf")
+        assert "ABC-123" in text and "DEF-456" in text and "Jörg" in text and "Öztürk" in text
+
+
+def test_weitere_zeile_passt_auch_in_kleine_plaetze(app, welt, monkeypatch):
+    """12 × 12 Plätze und ein langer Name: Zeile und Name überlappen nicht."""
+    from PySide6.QtCore import QRectF
+    from PySide6.QtGui import QFont, QFontMetricsF, QImage, QPainter
+
+    from notenverwaltung.ui.bausteine import aktuelle_farben
+    from notenverwaltung.ui.seiten.sitzplan_tab import SitzplanFeld
+
+    bild = QImage(200, 200, QImage.Format.Format_RGB32)
+    p = QPainter(bild)
+    schrift = QFont()
+    schrift.setPointSizeF(10)
+    for b, h in ((44, 30), (60, 40), (110, 75)):
+        name = "Maximilian-Alexander\nvon Hohenstein-Berg"
+        rest, zeile = SitzplanFeld._zeichne_zusatz(p, QRectF(0, 0, b, h), schrift, name, "K7M-4PQ", aktuelle_farben())
+        m = QFontMetricsF(p.font())
+        umbruch = int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap)
+        assert rest.top() >= 0 and rest.bottom() <= zeile.top() and zeile.bottom() <= h + 0.01
+        assert rest.height() > 0 and (m.boundingRect(rest, umbruch, name).height() <= rest.height() or p.font().pointSizeF() <= 4)
+    p.end()

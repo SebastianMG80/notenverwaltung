@@ -25,9 +25,10 @@ class SitzplanAusgabe(Ausgabe):
 
     def __init__(self, gruppe: Lerngruppe, plan: Sitzplan, plaetze: dict[tuple[int, int], int | None],
                  namen: dict[int, Mitglied], pult: bool = False, nachname: bool = True,
-                 stand: date | None = None) -> None:
+                 stand: date | None = None, zusatz: dict[int, str] | None = None) -> None:
+        """`zusatz`: Schüler-ID → weitere Zeile unter dem Namen."""
         self.gruppe, self.plan, self.plaetze, self.namen = gruppe, plan, plaetze, namen
-        self.pult, self.nachname = pult, nachname
+        self.pult, self.nachname, self.zusatz = pult, nachname, zusatz or {}
         self.stand = stand or date.today()
         self.titel = f"Sitzplan {gruppe.bezeichnung} – {plan.name}"
 
@@ -64,6 +65,9 @@ class SitzplanAusgabe(Ausgabe):
             if m is None:
                 continue
             s.stift("#000000")
+            zusatz = self.zusatz.get(sid)
+            zeile = pt * 0.85 * 0.353 * 1.35 if zusatz else 0.0   # Höhe der weiteren Zeile in mm; der Name rückt nach oben
+            h -= zeile
             s.schrift(pt, fett=True)
             s.text(rx + 1, ry + 1, b - 2, h / 2 - 1, m.schueler.vorname, Qt.AlignmentFlag.AlignHCenter
                    | Qt.AlignmentFlag.AlignBottom, umbruch=True)
@@ -71,3 +75,7 @@ class SitzplanAusgabe(Ausgabe):
             nach = m.schueler.nachname if self.nachname else m.schueler.nachname[:1] + "."
             s.text(rx + 1, ry + h / 2, b - 2, h / 2 - 1, nach, Qt.AlignmentFlag.AlignHCenter
                    | Qt.AlignmentFlag.AlignTop, umbruch=True)
+            if zusatz:
+                darunter = ry + h / 2 + min(s.texthoehe_mm(b - 2, nach), h / 2 - 0.6)
+                s.schrift(pt * 0.85, familie="monospace")
+                s.text(rx + 1, darunter, b - 2, zeile, zusatz, MITTE)

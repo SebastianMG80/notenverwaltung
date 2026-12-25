@@ -104,6 +104,8 @@ gebaut, `../Werkzeugkiste/FORTSCHRITT.md`):
   `ki.uebernimm()` (Eintragen einer digitalen Arbeit, vorher im Dialog), `hilfe.texte.ergaenze()`. Tests `tests/test_anschluss.py`
   (425 Tests grün). Mit dem Quellcode des Tags v2.1.0 geprüft: Die veröffentlichte Version öffnet, ändert und speichert Dateien
   mit solchen Tabellen, ohne dass etwas verloren geht.
+- [x] 40 (25.12.2026, **Version 2.1.2**) Sitzplan: neutrale Anschlussstelle `SitzplanTab.setze_zusatz()` für eine weitere Zeile unter dem Namen (Bildschirm mit
+  Häkchen, Ausdruck nur auf Wunsch). Ohne Anmeldung ist der Sitzplan genau wie vorher. Dateiformat unverändert, nichts Sichtbares.
 
 Entscheidungen Lernwerkstatt (1.7.0):
 | Thema | Entscheidung | Begründung |
